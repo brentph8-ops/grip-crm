@@ -439,6 +439,21 @@ const productNames = {
   "4133":"R-Mer Seal",
   "7305-5-S":"Green-Lock Plus Membrane Adhesive",
   "7340":"HPR All-Temp Asphalt",
+  "4341":"StressPly IV Plus TripleBoost",
+  "4342":"StressPly IV Plus Mineral TripleBoost",
+  "4343-W":"StressPly IV Plus UV Mineral TripleBoost",
+  "4150":"SA Base IV",
+  "4363-40-G":"VersiPly 40",
+  "4134":"VaporSmart SA",
+  "4135":"Terra Seal",
+  "4840-6":"GarMesh 6",
+  "4879-12":"GRIP Polyester Firm 12\"",
+  "4876-12":"GRIP Polyester Soft 12\"",
+  "4876-4":"GRIP Polyester Soft 4\"",
+  "4876-6":"GRIP Polyester Soft 6\"",
+  "6340-12":"Unibond ST 12\"",
+  "6340-RL":"Unibond ST 4\"",
+  "6340-6":"Unibond ST 6\"",
 };
 
 const mappedProductNumbers = [
@@ -511,6 +526,20 @@ const mappedProductNumbers = [
   {match:"cpr white coating",number:"5301-5"},{match:"cpr seam sealer",number:"5309-5"},
   {match:"cpr base coating",number:"5307-5"},{match:"cpr",number:"5301-5"},
   {match:"revitalizer metal",number:"5701-5"},{match:"revitalizer",number:"5702-5"},
+  {match:"stressply iv plus uv mineral tripleboost",number:"4343-W"},
+  {match:"stressply iv plus mineral tripleboost",number:"4342"},
+  {match:"stressply iv plus tripleboost",number:"4341"},
+  {match:"versiply 40",number:"4363-40-G"},
+  {match:"vaporsmart sa",number:"4134"},{match:"vapor smart sa",number:"4134"},
+  {match:"terra seal",number:"4135"},
+  {match:"garmesh 6",number:"4840-6"},{match:"gar mesh 6",number:"4840-6"},
+  {match:"grip polyester firm 12",number:"4879-12"},
+  {match:"grip polyester soft 12",number:"4876-12"},
+  {match:"grip polyester soft 6",number:"4876-6"},
+  {match:"grip polyester soft 4",number:"4876-4"},
+  {match:"unibond st 12",number:"6340-12"},
+  {match:"unibond st 6",number:"6340-6"},
+  {match:"unibond st 4",number:"6340-RL"},{match:"unibond st",number:"6340-RL"},
 ].sort((a,b) => b.match.length - a.match.length);
 
 const systemBuilderCatalog = {
@@ -730,11 +759,11 @@ function sysLogic(system, selected={}) {
     logic.capSheets = logic.capAdhesives = logic.baseSheets = logic.baseAdhesives = logic.surfacing = [];
     return logic;
   }
-  if (cap.includes("stressply iv plus") || product.includes("stressply iv")) {
+  if (/\biv\b/.test(cap) || product.includes("stressply iv")) {
     logic.capAdhesives = ["Torch Applied"];
     logic.baseSheets = ["HPR Torchbase","Ultra-Shield Torchbase","SA Base IV"];
     logic.baseAdhesives = base.includes("sa base iv") ? ["Self-Adhered"] : ["Torch Applied"];
-    logic.warnings.push("StressPly IV Plus is torch-applied; use torch-applied adhesive logic with a compatible torch base.");
+    logic.warnings.push("Cap sheets with 'IV' in the name are torch-applied membranes. Use torch-applied adhesive logic with a compatible torch base.");
   }
   if (cap.includes("stressply sa") || cap.includes("versiply") || product.includes("self-adhering")) {
     logic.capAdhesives = ["Self-Adhered"];

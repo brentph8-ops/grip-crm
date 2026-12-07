@@ -5747,6 +5747,21 @@ function buildCoverageRateData() {
     "4133": "R-Mer Seal",
     "7305-5-S": "Green-Lock Plus Membrane Adhesive",
     "7340": "HPR All-Temp Asphalt",
+    "4341": "StressPly IV Plus TripleBoost",
+    "4342": "StressPly IV Plus Mineral TripleBoost",
+    "4343-W": "StressPly IV Plus UV Mineral TripleBoost",
+    "4150": "SA Base IV",
+    "4363-40-G": "VersiPly 40",
+    "4134": "VaporSmart SA",
+    "4135": "Terra Seal",
+    "4840-6": "GarMesh 6",
+    "4879-12": "GRIP Polyester Firm 12\"",
+    "4876-12": "GRIP Polyester Soft 12\"",
+    "4876-4": "GRIP Polyester Soft 4\"",
+    "4876-6": "GRIP Polyester Soft 6\"",
+    "6340-12": "Unibond ST 12\"",
+    "6340-RL": "Unibond ST 4\"",
+    "6340-6": "Unibond ST 6\"",
   };
   const seen = new Set();
   const items = [];
@@ -10731,11 +10746,11 @@ function systemLogic(system, selected = {}) {
     return logic;
   }
 
-  if (cap.includes("stressply iv plus") || product.includes("stressply iv")) {
+  if (/\biv\b/.test(cap) || product.includes("stressply iv")) {
     logic.capAdhesives = ["Torch Applied"];
     logic.baseSheets = ["HPR Torchbase", "Ultra-Shield Torchbase", "SA Base IV"];
     logic.baseAdhesives = base.includes("sa base iv") ? ["Self-Adhered"] : ["Torch Applied"];
-    logic.warnings.push("StressPly IV Plus is a torch-applied membrane. Use torch-applied adhesive logic with a compatible torch base.");
+    logic.warnings.push("Cap sheets with 'IV' in the name are torch-applied membranes. Use torch-applied adhesive logic with a compatible torch base.");
   }
 
   if (cap.includes("stressply sa") || cap.includes("versiply") || product.includes("self-adhering")) {
