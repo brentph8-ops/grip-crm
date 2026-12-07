@@ -1,688 +1,1220 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Contractor Punch List — GRIP</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garland Field Tools — Contractor Edition</title>
+<style>
+:root {
+  --ink: #182b45;
+  --muted: #64748b;
+  --line: #d7e0ea;
+  --paper: #f5f8fc;
+  --panel: #ffffff;
+  --blue: #0057a8;
+  --orange: #f58220;
+  --shadow: 0 4px 16px rgba(20,60,110,0.1);
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.5; }
+button,input,select,textarea { font:inherit; }
 
-    :root {
-      --blue:    #0057a8;
-      --blue-dk: #003e7a;
-      --orange:  #f58220;
-      --green:   #16a34a;
-      --red:     #dc2626;
-      --amber:   #d97706;
-      --ink:     #0f1f33;
-      --muted:   #5b6e85;
-      --line:    #dde5f0;
-      --paper:   #f2f5fa;
-      --card:    #ffffff;
-      --radius:  10px;
-      --shadow:  0 2px 10px rgba(15,31,51,0.08), 0 1px 3px rgba(15,31,51,0.05);
-    }
+.app-header { background:var(--blue); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; }
+.app-header h1 { margin:0; font-size:1.1rem; font-weight:700; }
+.app-header p { margin:0; font-size:0.75rem; opacity:0.75; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-      background: var(--paper);
-      color: var(--ink);
-      font-size: 15px;
-      line-height: 1.5;
-      padding-bottom: calc(80px + env(safe-area-inset-bottom));
-    }
+.tab-nav { background:var(--panel); border-bottom:1px solid var(--line); display:flex; padding:0 16px; overflow-x:auto; }
+.tab-btn { background:none; border:none; border-bottom:2px solid transparent; color:var(--muted); cursor:pointer; font-size:0.9rem; font-weight:500; padding:12px 16px; transition:color .15s,border-color .15s; white-space:nowrap; }
+.tab-btn:hover { color:var(--blue); }
+.tab-btn.is-active { border-bottom-color:var(--blue); color:var(--blue); }
 
-    /* ── Top bar ───────────────────────────────────────────── */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: linear-gradient(135deg, #0d2540 0%, #0a1e36 100%);
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 2px 12px rgba(10,20,40,0.25);
-    }
+.tab-panel { display:none; padding:20px; max-width:1200px; margin:0 auto; }
+.tab-panel.is-active { display:block; }
 
-    .logo-mark {
-      width: 38px; height: 38px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #f58220, #e06b10);
-      display: grid; place-items: center;
-      font-weight: 900; font-size: 1.1rem; color: #fff;
-      flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(245,130,32,0.4);
-    }
+.toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+.t-input,.t-select { border:1px solid var(--line); border-radius:8px; padding:7px 12px; font:inherit; font-size:0.875rem; background:#fff; color:var(--ink); outline:none; }
+.t-input { min-width:220px; }
+.t-select { cursor:pointer; }
+.t-input:focus,.t-select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(0,87,168,.12); }
+.rec-count { margin-left:auto; color:var(--muted); font-size:0.8rem; }
 
-    .topbar-info { flex: 1; min-width: 0; }
-    .topbar-info h1 { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-info p  { font-size: 0.72rem; opacity: 0.65; margin-top: 1px; }
+.data-wrap { overflow-x:auto; border-radius:10px; box-shadow:var(--shadow); }
+.data-table { width:100%; border-collapse:collapse; background:var(--panel); font-size:0.85rem; }
+.data-table th { background:var(--paper); border-bottom:1px solid var(--line); padding:9px 14px; text-align:left; font-weight:600; font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+.data-table td { padding:9px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tbody tr:hover { background:#f0f6ff; }
+.cat-hdr td { background:var(--paper); font-weight:600; font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--blue); padding:7px 14px; }
+.pnum { font-family:ui-monospace,monospace; font-size:0.78rem; color:var(--muted); white-space:nowrap; }
+.pname { font-weight:500; }
+.wetmil { font-size:0.73rem; color:var(--muted); margin-top:2px; }
 
-    .progress-ring {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-    .progress-ring span { font-size: 0.64rem; opacity: 0.7; letter-spacing: 0.02em; white-space: nowrap; }
-    .ring-wrap { position: relative; width: 42px; height: 42px; }
-    .ring-bg, .ring-fill {
-      fill: none;
-      stroke-width: 4;
-      stroke-linecap: round;
-    }
-    .ring-bg   { stroke: rgba(255,255,255,0.15); }
-    .ring-fill { stroke: #f58220; transition: stroke-dashoffset 0.5s ease; }
-    .ring-label {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #fff;
-    }
+.disclaimer { background:#fff9f0; border:1px solid #f5d799; border-radius:8px; padding:10px 14px; font-size:0.78rem; color:#7a5a1a; margin-bottom:14px; }
 
-    /* ── Meta card ─────────────────────────────────────────── */
-    main { max-width: 720px; margin: 0 auto; padding: 16px 14px; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; margin-bottom:16px; }
+.field { display:flex; flex-direction:column; gap:5px; }
+.field span { font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+.f-input,.f-select { border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; font-size:0.875rem; background:#fff; color:var(--ink); outline:none; width:100%; }
+.f-select { cursor:pointer; }
+.f-input:focus,.f-select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(0,87,168,.12); }
+.f-input[readonly] { background:var(--paper); color:var(--muted); }
 
-    .meta-card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
+.panel { background:var(--panel); border-radius:12px; box-shadow:var(--shadow); padding:18px 20px; margin-bottom:16px; }
+.panel-hdr { margin-bottom:14px; }
+.panel-hdr h3 { margin:0 0 2px; font-size:0.95rem; font-weight:700; }
+.panel-hdr p { margin:0; font-size:0.78rem; color:var(--muted); }
 
-    .meta-card-header {
-      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dk) 100%);
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+.btn-primary { background:var(--blue); color:#fff; border:none; border-radius:8px; padding:9px 18px; font:inherit; font-size:0.875rem; font-weight:600; cursor:pointer; }
+.btn-primary:hover { background:#0048a0; }
+.btn-secondary { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 16px; font:inherit; font-size:0.875rem; font-weight:500; cursor:pointer; }
+.btn-secondary:hover { border-color:var(--blue); color:var(--blue); }
 
-    .meta-card-header h2 {
-      font-size: 1rem;
-      font-weight: 700;
-      flex: 1;
-      min-width: 0;
-    }
+.chip-list { display:flex; gap:5px; flex-wrap:wrap; }
+.chip { background:#e8f1fd; color:var(--blue); border-radius:20px; padding:2px 10px; font-size:0.73rem; font-weight:500; }
 
-    .status-badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.2);
-      white-space: nowrap;
-    }
+.card-row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.sum-card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 16px; flex:1; min-width:140px; }
+.sum-card .clabel { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:3px; }
+.sum-card .cval { font-weight:600; font-size:0.9rem; }
 
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0;
-    }
+.sys-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+.sys-table td { padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+.sys-table tr:last-child td { border-bottom:none; }
+.sys-table td:first-child { font-weight:600; color:var(--muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:.04em; width:150px; white-space:nowrap; }
 
-    .meta-cell {
-      padding: 10px 16px;
-      border-right: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-    .meta-cell:nth-child(even) { border-right: none; }
-    .meta-cell:nth-last-child(-n+2) { border-bottom: none; }
+.warn-box { background:#fffbf0; border:1px solid #f5d799; border-radius:8px; padding:10px 14px; font-size:0.78rem; color:#7a5a1a; margin-top:10px; }
 
-    .meta-label {
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-    .meta-value { font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+.result-bar { display:flex; gap:20px; flex-wrap:wrap; padding:12px 0; margin-bottom:14px; border-bottom:1px solid var(--line); }
+.r-stat .rlabel { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.r-stat .rval { font-size:1.1rem; font-weight:700; color:var(--blue); }
 
-    /* ── Instructions ──────────────────────────────────────── */
-    .instructions {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: var(--radius);
-      padding: 11px 14px;
-      font-size: 0.84rem;
-      line-height: 1.5;
-      margin-bottom: 16px;
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-    .instructions-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+.total-row td { font-weight:700; background:var(--paper); border-top:2px solid var(--line) !important; }
+.na-qty { color:var(--muted); font-style:italic; font-size:0.8rem; }
+.price-note { font-size:0.72rem; color:var(--muted); margin-top:16px; }
 
-    /* ── Punch items ───────────────────────────────────────── */
-    .items-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .items-header h3 {
-      font-size: 0.88rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
+.empty { text-align:center; color:var(--muted); padding:40px 20px; font-size:0.875rem; }
 
-    .punch-item {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      margin-bottom: 12px;
-      overflow: hidden;
-      transition: border-color 0.15s ease;
-    }
-
-    .punch-item.is-done {
-      border-left: 4px solid var(--green);
-      opacity: 0.8;
-    }
-
-    /* Item header row */
-    .item-header {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px 14px 10px;
-      border-bottom: 1px solid var(--line);
-      background: #fafbfd;
-    }
-
-    .item-num {
-      width: 32px; height: 32px;
-      border-radius: 8px;
-      background: var(--blue);
-      color: #fff;
-      font-weight: 800;
-      font-size: 0.9rem;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .item-meta { flex: 1; min-width: 0; }
-    .item-category {
-      font-weight: 700;
-      font-size: 0.92rem;
-      color: var(--ink);
-    }
-    .item-location {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .severity-badge {
-      flex-shrink: 0;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-    .sev-critical { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .sev-warning  { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-    .sev-normal   { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
-
-    /* Item body */
-    .item-body { padding: 12px 14px; }
-
-    .item-issue, .item-correction, .item-water-test {
-      font-size: 0.87rem;
-      line-height: 1.5;
-      margin-bottom: 10px;
-    }
-    .item-issue strong, .item-correction strong, .item-water-test strong {
-      display: block;
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-    .item-water-test strong { color: var(--amber); }
-
-    /* Before photos */
-    .photo-strip {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .photo-strip-label {
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-    .photo-thumb {
-      width: 80px; height: 64px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-      cursor: pointer;
-    }
-
-    /* Completion section */
-    .completion-divider {
-      border: none;
-      border-top: 1px dashed var(--line);
-      margin: 4px 0 12px;
-    }
-
-    .completion-label-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .completion-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--muted);
-      transition: background 0.2s;
-    }
-    .is-done .completion-dot { background: var(--green); }
-    .completion-label-row span {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .field-label {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 650;
-      color: var(--muted);
-      margin-bottom: 4px;
-      margin-top: 10px;
-    }
-
-    textarea, input[type="text"] {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 0.87rem;
-      font-family: inherit;
-      line-height: 1.5;
-      resize: vertical;
-      background: #fff;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    textarea { min-height: 80px; }
-    input[type="text"] { min-height: unset; height: 38px; }
-    textarea:focus, input[type="text"]:focus {
-      outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(0,87,168,0.12);
-    }
-
-    /* Photo upload */
-    .photo-upload-zone {
-      border: 2px dashed var(--line);
-      border-radius: 8px;
-      padding: 14px 12px;
-      text-align: center;
-      color: var(--muted);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      margin-top: 10px;
-    }
-    .photo-upload-zone:hover { border-color: var(--orange); background: #fffbf5; }
-    .photo-upload-zone .upload-icon { font-size: 1.5rem; margin-bottom: 4px; }
-    .photo-upload-zone p { font-size: 0.8rem; font-weight: 600; margin-bottom: 2px; }
-    .photo-upload-zone small { font-size: 0.72rem; opacity: 0.75; }
-    .photo-input { display: none; }
-
-    .photo-thumbs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .photo-thumbs img {
-      width: 72px; height: 58px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-    }
-
-    /* Confirm checkbox */
-    .confirm-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-    }
-    .confirm-row input[type="checkbox"] {
-      width: 18px; height: 18px;
-      accent-color: var(--green);
-      flex-shrink: 0;
-      margin-top: 2px;
-      cursor: pointer;
-    }
-    .confirm-row label {
-      font-size: 0.84rem;
-      line-height: 1.4;
-      color: #166534;
-      cursor: pointer;
-      flex: 1;
-    }
-
-    /* ── Overall notes ─────────────────────────────────────── */
-    .overall-notes {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 14px 16px;
-      margin: 20px 0 14px;
-    }
-    .overall-notes h3 {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* ── Progress bar ──────────────────────────────────────── */
-    .progress-bar-wrap {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
-    }
-    .progress-bar-labels {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .progress-bar-labels span { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-    .progress-bar-labels strong { font-size: 0.88rem; color: var(--ink); }
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--line);
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--blue), var(--orange));
-      transition: width 0.4s ease;
-    }
-
-    /* ── Submit area ───────────────────────────────────────── */
-    .submit-area {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-top: 1px solid var(--line);
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      box-shadow: 0 -4px 20px rgba(15,31,51,0.1);
-      z-index: 50;
-    }
-
-    .submit-inner {
-      max-width: 720px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 15px;
-      font-size: 1rem;
-      font-weight: 700;
-      border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--green) 0%, #15803d 100%);
-      color: #fff;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.12s;
-      box-shadow: 0 3px 12px rgba(22,163,74,0.35);
-    }
-    .btn-submit:disabled {
-      background: #94a3b8;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-    .btn-submit:not(:disabled):hover {
-      transform: translateY(-1px);
-      box-shadow: 0 5px 16px rgba(22,163,74,0.4);
-    }
-
-    .submit-note {
-      font-size: 0.73rem;
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.4;
-    }
-
-    /* ── State screens ─────────────────────────────────────── */
-    #loadingState, #errorState, #successState {
-      min-height: 70vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 40px 24px;
-      gap: 14px;
-    }
-
-    #errorState { color: #dc2626; }
-    #errorState h2 { color: #dc2626; font-size: 1.1rem; }
-    #errorState p { font-size: 0.9rem; color: var(--muted); max-width: 340px; }
-
-    .loading-spinner {
-      width: 40px; height: 40px;
-      border: 3px solid var(--line);
-      border-top-color: var(--blue);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .success-icon { font-size: 3.5rem; }
-    #successState h2 { font-size: 1.35rem; color: var(--green); }
-    #successState p { font-size: 0.9rem; color: var(--muted); max-width: 360px; }
-
-    #submitProgress { display: none; text-align: center; font-size: 0.85rem; color: var(--blue); }
-
-    /* ── Lightbox ──────────────────────────────────────────── */
-    .lightbox {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: rgba(0,0,0,0.9);
-      align-items: center;
-      justify-content: center;
-    }
-    .lightbox.is-open { display: flex; }
-    .lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 8px; object-fit: contain; }
-    .lightbox-close {
-      position: absolute;
-      top: 16px; right: 16px;
-      background: rgba(255,255,255,0.15);
-      border: none;
-      color: #fff;
-      font-size: 1.5rem;
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      cursor: pointer;
-      display: grid; place-items: center;
-    }
-
-    @media (max-width: 480px) {
-      .meta-grid { grid-template-columns: 1fr; }
-      .meta-cell:nth-child(even) { border-right: none; }
-      .meta-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
-      .meta-cell:last-child { border-bottom: none; }
-    }
-  </style>
+@media(max-width:600px) {
+  .tab-panel { padding:14px; }
+  .form-grid { grid-template-columns:1fr; }
+}
+@media print {
+  .tab-nav,.toolbar,.btn-primary,.btn-secondary { display:none !important; }
+  .tab-panel { display:block !important; padding:0; }
+  .panel { box-shadow:none; border:1px solid var(--line); }
+}
+</style>
 </head>
 <body>
 
-<!-- Top bar -->
-<header class="topbar">
-  <div class="logo-mark">G</div>
-  <div class="topbar-info">
-    <h1 id="headerTitle">GRIP Contractor Portal</h1>
-    <p>Garland Relationship Intelligence Platform</p>
-  </div>
-  <div class="progress-ring" id="progressRingWrap" hidden>
-    <div class="ring-wrap">
-      <svg viewBox="0 0 42 42" width="42" height="42">
-        <circle class="ring-bg" cx="21" cy="21" r="17"/>
-        <circle class="ring-fill" id="ringFill" cx="21" cy="21" r="17"
-          stroke-dasharray="106.8" stroke-dashoffset="106.8"
-          transform="rotate(-90 21 21)"/>
-      </svg>
-      <span class="ring-label" id="ringLabel">0%</span>
-    </div>
-    <span id="ringSubLabel">complete</span>
+<header class="app-header">
+  <div>
+    <h1>Garland Field Tools</h1>
+    <p>2027 Price Book Edition &middot; Contractor Reference</p>
   </div>
 </header>
 
-<main>
-  <!-- Loading -->
-  <div id="loadingState">
-    <div class="loading-spinner"></div>
-    <p style="color:var(--muted);font-size:0.9rem">Loading punch list…</p>
+<nav class="tab-nav">
+  <button class="tab-btn is-active" onclick="switchTab('coverage')">Coverage Rates</button>
+  <button class="tab-btn" onclick="switchTab('warranty')">Warranty Systems</button>
+  <button class="tab-btn" onclick="switchTab('takeoff')">Takeoff Estimator</button>
+</nav>
+
+<!-- COVERAGE RATES TAB -->
+<div id="tab-coverage" class="tab-panel is-active">
+  <div class="toolbar">
+    <input type="search" class="t-input" id="covSearch" placeholder="Search product # or name&hellip;" oninput="renderCoverage()">
+    <select class="t-select" id="covCat" onchange="renderCoverage()">
+      <option value="all">All categories</option>
+    </select>
+    <span class="rec-count" id="covCount"></span>
   </div>
-
-  <!-- Error -->
-  <div id="errorState" hidden>
-    <div style="font-size:2.5rem">⚠️</div>
-    <h2>Link Error</h2>
-    <p id="errorMessage">This link is invalid or has expired. Contact your Garland rep.</p>
-    <p id="errorDetail" style="font-size:0.78rem;color:#94a3b8;margin-top:6px"></p>
-  </div>
-
-  <!-- Punch content -->
-  <div id="punchContent" hidden>
-
-    <!-- Progress bar -->
-    <div class="progress-bar-wrap">
-      <div class="progress-bar-labels">
-        <span>Completion Progress</span>
-        <strong id="progressText">0 of 0 items done</strong>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill" style="width:0%"></div>
-      </div>
-    </div>
-
-    <!-- Project meta -->
-    <div class="meta-card">
-      <div class="meta-card-header">
-        <h2 id="punchTitle">Punch List</h2>
-        <span class="status-badge" id="punchStatusBadge">Sent to Contractor</span>
-      </div>
-      <div class="meta-grid">
-        <div class="meta-cell">
-          <div class="meta-label">Project</div>
-          <div class="meta-value" id="punchProject">—</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-label">Client</div>
-          <div class="meta-value" id="punchClient">—</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-label">Contractor</div>
-          <div class="meta-value" id="punchContractor">—</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-label">Due Date</div>
-          <div class="meta-value" id="punchDue">—</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Instructions -->
-    <div class="instructions">
-      <div class="instructions-icon">📋</div>
-      <div>
-        <strong>Instructions:</strong> For each item below, enter completion notes describing the work performed and upload an after photo. Items marked <strong>Warranty Critical</strong> or <strong>Leak Risk</strong> require water-test confirmation. Check the confirmation box on each item, then tap <strong>Submit Completed Work</strong> when finished.
-      </div>
-    </div>
-
-    <!-- Items list -->
-    <div class="items-header">
-      <h3 id="itemsCountLabel">Punch Items</h3>
-    </div>
-    <div id="itemsList"></div>
-
-    <!-- Overall notes -->
-    <div class="overall-notes">
-      <h3>📝 Overall Completion Notes</h3>
-      <label for="overallNotes" style="font-size:0.82rem;color:var(--muted);display:block;margin-bottom:6px">Additional context, access notes, or outstanding concerns:</label>
-      <textarea id="overallNotes" placeholder="e.g. Drain D-2 required clearing before resealing. North parapet completed first visit — south parapet scheduled for follow-up." rows="4"></textarea>
-    </div>
-
-  </div>
-
-  <!-- Success -->
-  <div id="successState" hidden>
-    <div class="success-icon">✅</div>
-    <h2>Submission Received</h2>
-    <p>Your completed punch list has been sent to the Garland rep for review. You will be contacted if any items require additional correction.</p>
-  </div>
-</main>
-
-<!-- Submit sticky bar -->
-<div class="submit-area" id="submitArea" hidden>
-  <div class="submit-inner">
-    <button class="btn-submit" id="submitButton" type="button">Submit Completed Work</button>
-    <div id="submitProgress">Uploading… please wait.</div>
-    <p class="submit-note">By submitting you confirm the listed corrections have been completed per Garland specifications.</p>
+  <p class="disclaimer">Coverage rates are catalog reference values only. Confirm rate requirements, field conditions, and package yield against the current product TDS before ordering. Not a substitute for specification review.</p>
+  <div class="data-wrap">
+    <table class="data-table">
+      <thead><tr><th>Product #</th><th>Description</th><th>Coverage Rate</th><th>Size / Format</th><th>Per Pallet</th></tr></thead>
+      <tbody id="covBody"></tbody>
+    </table>
   </div>
 </div>
 
-<!-- Lightbox -->
-<div class="lightbox" id="lightbox">
-  <button class="lightbox-close" id="lightboxClose">✕</button>
-  <img id="lightboxImg" src="" alt="Photo" />
+<!-- WARRANTY SYSTEMS TAB -->
+<div id="tab-warranty" class="tab-panel">
+  <div class="panel">
+    <div class="panel-hdr">
+      <h3>Warranty System Lookup</h3>
+      <p>Select project type and material type to see available Garland warranty systems and eligible components.</p>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span>Project Type</span><select class="f-select" id="wProjType" onchange="renderWarranty()"></select></label>
+      <label class="field"><span>Material / Substrate Type</span><select class="f-select" id="wMaterial" onchange="renderWarranty()"></select></label>
+    </div>
+  </div>
+  <div id="warrantyResults"></div>
 </div>
 
-<script src="src/supabase-client.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="src/contractor.js"></script>
+<!-- TAKEOFF ESTIMATOR TAB -->
+<div id="tab-takeoff" class="tab-panel">
+  <div class="panel">
+    <div class="panel-hdr"><h3>Project Area</h3></div>
+    <div class="form-grid">
+      <label class="field"><span>Roof Area (sq. ft.)</span><input type="number" class="f-input" id="tArea" placeholder="Square feet" min="0" oninput="renderTakeoffResults()"></label>
+      <label class="field"><span>Slope</span>
+        <select class="f-select" id="tSlope" onchange="renderTakeoffResults()">
+          <option value="0">Flat / field measured</option>
+          <option value="0.125">1/8:12</option>
+          <option value="0.25">1/4:12</option>
+          <option value="0.5">1/2:12</option>
+          <option value="1">1:12</option>
+          <option value="2">2:12</option>
+          <option value="3">3:12</option>
+          <option value="4">4:12</option>
+          <option value="6">6:12</option>
+        </select>
+      </label>
+      <label class="field"><span>Waste Factor</span>
+        <select class="f-select" id="tWaste" onchange="renderTakeoffResults()">
+          <option value="5">5%</option>
+          <option value="10" selected>10%</option>
+          <option value="15">15%</option>
+          <option value="20">20%</option>
+          <option value="25">25%</option>
+          <option value="30">30%</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hdr"><h3>System Builder</h3><p>Choose project type, material, and system; then select specific components.</p></div>
+    <div class="form-grid">
+      <label class="field"><span>Project Type</span><select class="f-select" id="tProjType" onchange="renderTakeoffSystem()"></select></label>
+      <label class="field"><span>Material / Substrate Type</span><select class="f-select" id="tMaterial" onchange="renderTakeoffSystem()"></select></label>
+      <label class="field"><span>System</span><select class="f-select" id="tSystem" onchange="renderTakeoffSystem()"></select></label>
+      <label class="field" id="fCapSheet"><span>Cap Sheet</span><select class="f-select" id="tCapSheet" onchange="renderTakeoffResults()"></select></label>
+      <label class="field" id="fCapAdh"><span>Cap Sheet Adhesive</span><select class="f-select" id="tCapAdh" onchange="renderTakeoffResults()"></select></label>
+      <label class="field" id="fBaseSheet"><span>Base Sheet</span><select class="f-select" id="tBaseSheet" onchange="renderTakeoffResults()"></select></label>
+      <label class="field" id="fBaseAdh"><span>Base Sheet Adhesive</span><select class="f-select" id="tBaseAdh" onchange="renderTakeoffResults()"></select></label>
+      <label class="field" id="fSurfacing"><span>Surfacing</span><select class="f-select" id="tSurfacing" onchange="renderTakeoffResults()"></select></label>
+      <label class="field"><span>Primer</span><input type="text" class="f-input" id="tPrimer" readonly></label>
+    </div>
+  </div>
+
+  <div id="takeoffResults"></div>
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+
+const FALLBACK = "New Roof/Reroof";
+const PROJECT_TYPES = ["N/A", "New Roof/Reroof", "Recover", "Restoration"];
+
+const productChoiceVariants = {
+  optimax: ["OptiMax", "OptiMax FR Mineral"],
+  stressply: ["StressPly", "StressPly FR Mineral"],
+  "stressply plus": ["StressPly Plus", "StressPly Plus FR Mineral", "StressPly Plus FR Min Sunburst"],
+  "stressply iv plus": ["StressPly IV Plus", "StressPly IV Plus Mineral", "StressPly IV Plus UV Mineral"],
+  "stressply legacy": ["StressPly Legacy"],
+  "stressply euv": ["StressPly EUV", "StressPly EUV FR Mineral"],
+  "stressply max": ["StressPly Max", "StressPly Max FR Mineral"],
+  "stressply sa": ["StressPly SA FR Mineral"],
+  versiply: ["VersiPly 80", "VersiPly Mineral"],
+  "kee stone fb 60": ["KEE-Stone FB 60 25 ft", "KEE-Stone FB 60", "KEE-Stone FB 60 50 ft", "KEE-Stone FB 60 Gray"],
+  "kee stone hp": ["KEE-Stone HP", "KEE-Stone HP 50 ft"],
+  "green lock plus": ["Green-Lock Plus Membrane Adhesive"],
+  "hot asphalt": ["Generic Hot Asphalt", "HPR All-Temp Asphalt"],
+};
+
+const productNumberDetails = {
+  "4701":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":648,"coopPrice":641.52},
+  "4702":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":697,"coopPrice":690.03},
+  "4360":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":364,"coopPrice":360.36},
+  "4365":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":375,"coopPrice":371.25},
+  "4376":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":356,"coopPrice":352.44},
+  "4377":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":334,"coopPrice":330.66},
+  "4377-G-P-80":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":417,"coopPrice":412.83},
+  "4383":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":429,"coopPrice":424.71},
+  "4384":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":453,"coopPrice":448.47},
+  "4385-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":506,"coopPrice":500.94},
+  "4901":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":466,"coopPrice":461.34},
+  "4902-S":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":514,"coopPrice":508.86},
+  "4902":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":491,"coopPrice":486.09},
+  "4357":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":498,"coopPrice":493.02},
+  "4358-W":{"coverage":"75 sq. ft./roll","perPallet":"25","size":"26' 2\" x 3' 3\"","seriesPrice":572,"coopPrice":566.28},
+  "4950":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":580,"coopPrice":574.20},
+  "4951-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":632,"coopPrice":625.68},
+  "4125":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"34' 8\" x 3' 3\"","seriesPrice":457,"coopPrice":452.43},
+  "4364":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":319,"coopPrice":315.81},
+  "4369":{"coverage":"75 sq. ft./roll","perPallet":"30","size":"26' 2\" x 3' 3\"","seriesPrice":297,"coopPrice":294.03},
+  "9504-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'","seriesPrice":1815,"coopPrice":1796.85},
+  "9904-24":{"coverage":"150 sq. ft./roll","perPallet":"40","size":"24\" x 100'","seriesPrice":1932,"coopPrice":1912.68},
+  "9500-25":{"coverage":"200 sq. ft./roll","perPallet":"15","size":"8' x 25'","seriesPrice":1804,"coopPrice":1785.96},
+  "9500":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7210,"coopPrice":7137.90},
+  "9525":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7556,"coopPrice":7480.44},
+  "9525-50":{"coverage":"400 sq. ft./roll","perPallet":"6","size":"8' x 50'","seriesPrice":3780,"coopPrice":3742.20},
+  "9500-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":3609,"coopPrice":3572.91},
+  "9501-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":1813,"coopPrice":1794.87},
+  "9901-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":2516,"coopPrice":2490.84},
+  "9504-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify","seriesPrice":476,"coopPrice":471.24},
+  "9904-R":{"coverage":"Utility roll","perPallet":"96","size":"Verify","seriesPrice":579,"coopPrice":573.21},
+  "9600":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":8911,"coopPrice":8821.89},
+  "9600-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":4456,"coopPrice":4411.44},
+  "9601-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":3103,"coopPrice":3071.97},
+  "9700":{"coverage":"800 sq. ft./roll","perPallet":"6","size":"8' x 100'","seriesPrice":7049,"coopPrice":6978.51},
+  "9700-50":{"coverage":"400 sq. ft./roll","perPallet":"10","size":"8' x 50'","seriesPrice":3525,"coopPrice":3489.75},
+  "9701-NF":{"coverage":"75 sq. ft./roll","perPallet":"10","size":"24\" x 50'","seriesPrice":2200,"coopPrice":2178.00},
+  "4113-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":353,"coopPrice":349.47},
+  "4143-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":290,"coopPrice":287.10},
+  "4145-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":395,"coopPrice":391.05},
+  "4144-80-P":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":297,"coopPrice":294.03},
+  "4112":{"coverage":"300 sq. ft./roll","perPallet":"20","size":"108' x 3'","seriesPrice":201,"coopPrice":198.99},
+  "4116":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"72' x 3'","seriesPrice":211,"coopPrice":208.89},
+  "4122":{"coverage":"500 sq. ft./roll","perPallet":"20","size":"180' x 3'","seriesPrice":206,"coopPrice":203.94},
+  "4121":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\"","seriesPrice":376,"coopPrice":372.24},
+  "4114":{"coverage":"150 sq. ft./roll","perPallet":"20","size":"51' x 3' 3\"","seriesPrice":395,"coopPrice":391.05},
+  "4411-120":{"coverage":"100 sq. ft./roll","perPallet":"25","size":"34' 8\" x 3' 3\"","seriesPrice":285,"coopPrice":282.15},
+  "4411-80-PRM":{"coverage":"150 sq. ft./roll","perPallet":"24","size":"51' 4\" x 3' 3\"","seriesPrice":341,"coopPrice":337.59},
+  "4411-80":{"coverage":"150 sq. ft./roll","perPallet":"25","size":"51' 4\" x 3' 3\"","seriesPrice":236.35,"coopPrice":233.99},
+  "51-5411":{"coverage":"100 sq. ft./roll","perPallet":"Verify","size":"34' 8\" x 3' 3\"","seriesPrice":213.17,"coopPrice":211.04},
+  "4879":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\"","seriesPrice":503,"coopPrice":497.97},
+  "4876":{"coverage":"1,000 sq. ft./roll","perPallet":"25","size":"324' x 3' 4\"","seriesPrice":464,"coopPrice":459.36},
+  "7343-5":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-applied coal tar adhesive","seriesPrice":351,"coopPrice":347.49},
+  "7824-5":{"coverage":"5-6 gal./100 sq. ft.; flashing approx. 7 LF/gal. at 8 in. x 1/4 in.","perPallet":"36","size":"5 gal. pail","application":"Trowel-grade flashing mastic","seriesPrice":304,"coopPrice":300.96},
+  "7616-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphalt/coal tar primer","seriesPrice":224,"coopPrice":221.76},
+  "7612-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Asphaltic primer","seriesPrice":185,"coopPrice":183.15},
+  "7612-55":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Asphaltic primer","seriesPrice":1913,"coopPrice":1893.87},
+  "7619-5":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Low-VOC asphaltic primer","seriesPrice":189,"coopPrice":187.11},
+  "7619-55":{"coverage":"0.50-1.0 gal./100 sq. ft.","perPallet":"4","size":"55 gal. drum","application":"Low-VOC asphaltic primer","seriesPrice":1837,"coopPrice":1818.63},
+  "21110-G":{"coverage":"1 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil bleed blocker primer","seriesPrice":532,"coopPrice":526.68},
+  "21100-G":{"coverage":"Reference Technical Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil Eliminator","seriesPrice":539,"coopPrice":533.61},
+  "21105-G":{"coverage":"Reference Technical Data Sheet","perPallet":"4","size":"50 gal. drum","application":"Cool-Sil Eliminator","seriesPrice":5377,"coopPrice":5323.23},
+  "21030-G":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil single-ply primer","seriesPrice":1080,"coopPrice":1069.20},
+  "21155-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray white","seriesPrice":887,"coopPrice":878.13,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "21145-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil spray gray","seriesPrice":887,"coopPrice":878.13,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "21055-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray white","seriesPrice":9732,"coopPrice":9634.68},
+  "21055-G-GRY":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Cool-Sil spray gray","seriesPrice":9732,"coopPrice":9634.68},
+  "21070-G":{"coverage":"Localized detail use: 1.5-2.0 gal./sq.","perPallet":"Verify","size":"5 gal. pail","application":"Cool-Sil Skylight Sealer","seriesPrice":1396,"coopPrice":1382.04},
+  "7828-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus white","seriesPrice":850,"coopPrice":841.50,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "7828-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus white","seriesPrice":9254,"coopPrice":9161.46},
+  "7837-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus base coat","seriesPrice":850,"coopPrice":841.50,"wetMil":"Typical equivalent: 24-32 wet mils/coat before solids adjustment"},
+  "7837-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus base coat","seriesPrice":9254,"coopPrice":9161.46},
+  "7838-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC","seriesPrice":1079,"coopPrice":1068.21},
+  "7838-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC","seriesPrice":11722,"coopPrice":11604.78},
+  "7839-5-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"White-Knight Plus WC base coat","seriesPrice":1078,"coopPrice":1067.22},
+  "7839-55-U":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"White-Knight Plus WC base coat","seriesPrice":11709,"coopPrice":11591.91},
+  "7835":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"Verify","size":"Verify","application":"White-Knight WC"},
+  "7336-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive","seriesPrice":176,"coopPrice":174.24},
+  "7339-5":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Cold-process adhesive","seriesPrice":176,"coopPrice":174.24},
+  "7342-5":{"coverage":"Reference Data Sheet","perPallet":"36","size":"5 gal. pail","application":"Protective coating","seriesPrice":185,"coopPrice":183.15},
+  "7476-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO base coat","seriesPrice":557,"coopPrice":551.43},
+  "7475-5-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Pyramic Plus LO","seriesPrice":557,"coopPrice":551.43},
+  "7480-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax White","seriesPrice":610,"coopPrice":603.90},
+  "7485-5-U":{"coverage":"Reference Data Sheet; total system typically 2.0-3.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"StrataMax Gray","seriesPrice":610,"coopPrice":603.90},
+  "7411-5":{"coverage":"0.5-0.75 gal./100 sq. ft. two coats","perPallet":"36","size":"5 gal. pail","application":"Garla-Brite aluminum roof coating","seriesPrice":350,"coopPrice":346.50},
+  "7421-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Shield aluminum asphalt roof coating","seriesPrice":413,"coopPrice":408.87},
+  "9332-CR":{"coverage":"Approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"Verify","size":"Cartridge","application":"Asphalt mastic/sealant","seriesPrice":14,"coopPrice":13.86},
+  "2139-3":{"coverage":"Approx. 20-30 LF per tube at 1/4 in. bead","perPallet":"Verify","size":"3 gal. pail","application":"Green-Lock Sealant XL White","seriesPrice":605,"coopPrice":598.95},
+  "7305-5-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"5 gal. pail","seriesPrice":564,"coopPrice":558.36},
+  "7340":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"18","size":"100 lb. keg","seriesPrice":214,"coopPrice":211.86},
+  "4341":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":447,"coopPrice":442.53},
+  "4342":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":472,"coopPrice":467.28},
+  "4343-W":{"coverage":"75 sq. ft./roll","perPallet":"20","size":"26' 2\" x 3' 3\"","seriesPrice":527,"coopPrice":521.73},
+  "4150":{"coverage":"100 sq. ft./roll","perPallet":"20","size":"33' 8\" x 3' 4\"","seriesPrice":400,"coopPrice":396.00},
+  "4363-40-G":{"coverage":"200 sq. ft./roll","perPallet":"25","size":"68' 7\" x 3' 3\"","seriesPrice":459,"coopPrice":454.41},
+  "4133":{"coverage":"200 sq. ft./roll","perPallet":"30","size":"73' x 36\"","seriesPrice":397,"coopPrice":393.03},
+  "4134":{"coverage":"225 sq. ft./roll","perPallet":"25","size":"75' x 39\"","seriesPrice":521,"coopPrice":515.79},
+  "4135":{"coverage":"200 sq. ft./roll","perPallet":"20","size":"67' x 39\"","seriesPrice":508,"coopPrice":502.92},
+  "4840-6":{"coverage":"75 sq. ft./roll","perPallet":"N/A","size":"150' x 6\"","seriesPrice":94,"coopPrice":93.06},
+  "4879-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\"","seriesPrice":285,"coopPrice":282.15},
+  "4876-12":{"coverage":"300 sq. ft./roll","perPallet":"N/A","size":"300' x 12\"","seriesPrice":286,"coopPrice":283.14},
+  "4876-4":{"coverage":"100 sq. ft./roll","perPallet":"N/A","size":"300' x 4\"","seriesPrice":122,"coopPrice":120.78},
+  "4876-6":{"coverage":"150 sq. ft./roll","perPallet":"N/A","size":"300' x 6\"","seriesPrice":151,"coopPrice":149.49},
+  "6340-12":{"coverage":"N/A","perPallet":"N/A","size":"12\" x 50'","seriesPrice":447,"coopPrice":442.53},
+  "6340-RL":{"coverage":"N/A","perPallet":"N/A","size":"4\" x 50'","seriesPrice":177,"coopPrice":175.23},
+  "6340-6":{"coverage":"N/A","perPallet":"N/A","size":"6\" x 50'","seriesPrice":228,"coopPrice":225.72},
+  "7343-55":{"coverage":"FC 4-5 gal./sq.; RST 6-8 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Black-Knight Cold applied coal tar","seriesPrice":3605,"coopPrice":3568.95},
+  "5307-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Base Coating","seriesPrice":659,"coopPrice":652.41},
+  "5309-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR Seam Sealer","seriesPrice":616,"coopPrice":609.84},
+  "5301-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"CPR White Coating","seriesPrice":713,"coopPrice":705.87},
+  "7341-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer BK","seriesPrice":403,"coopPrice":398.97},
+  "7341-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer BK","seriesPrice":4155,"coopPrice":4113.45},
+  "7826-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Energizer LO","seriesPrice":574,"coopPrice":568.26},
+  "7826-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Energizer LO","seriesPrice":6030,"coopPrice":5969.70},
+  "7110-3":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Flashing Bond","seriesPrice":126,"coopPrice":124.74},
+  "7110-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond","seriesPrice":170,"coopPrice":168.30},
+  "7311-5":{"coverage":"3-4 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Flashing Bond WG","seriesPrice":164,"coopPrice":162.36},
+  "7300-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"Garla-Block 2K","seriesPrice":607,"coopPrice":600.93},
+  "7635-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Garla-Block","seriesPrice":319,"coopPrice":315.81},
+  "9332-3":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"3 gal. pail","application":"Garla-Flex mastic sealant","seriesPrice":180,"coopPrice":178.20},
+  "9332-5":{"coverage":"Thickness dependent; approx. 1 gal. per 100-200 LF depending on joint width","perPallet":"36","size":"5 gal. pail","application":"Garla-Flex mastic sealant","seriesPrice":277,"coopPrice":274.23},
+  "7306-3-S":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"36","size":"3.5 gal. pail","application":"Green-Lock Plus Flashing Adhesive","seriesPrice":476,"coopPrice":471.24},
+  "7347":{"coverage":"Reference Application Guide","perPallet":"36","size":"cartridge","application":"Insul-Lock HR","seriesPrice":555,"coopPrice":549.45},
+  "7348-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Insul-Lock HR Primer","seriesPrice":332,"coopPrice":328.68},
+  "7310-3":{"coverage":"3 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"KEE-Lock Flashing Adhesive","seriesPrice":562,"coopPrice":556.38},
+  "7350-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box set","application":"KEE-Lock Foam","seriesPrice":1671,"coopPrice":1654.29},
+  "7350-30":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"30 gal. drum set","application":"KEE-Lock Foam drum","seriesPrice":5223,"coopPrice":5170.77},
+  "7370-10":{"coverage":"Reference Application Guide","perPallet":"N/A","size":"box kit","application":"KEE-Lock Spatter Spray","seriesPrice":2512,"coopPrice":2486.88},
+  "7848-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec","seriesPrice":1140,"coopPrice":1128.60},
+  "7847-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"4.5 gal. pail","application":"LiquiTec Base Coat","seriesPrice":1140,"coopPrice":1128.60},
+  "7875-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG Gray","seriesPrice":760,"coopPrice":752.40},
+  "7870-KIT":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"LiquiTec FG White","seriesPrice":760,"coopPrice":752.40},
+  "21140-G":{"coverage":"0.5 gal./sq.","perPallet":"36","size":"5 gal. pail","application":"Metal Roof Primer","seriesPrice":390,"coopPrice":386.10},
+  "7640-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Pro-Stop FR","seriesPrice":734,"coopPrice":726.66},
+  "7476-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO base coat","seriesPrice":6068,"coopPrice":6007.32},
+  "7475-55-U":{"coverage":"Reference Data Sheet; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"4","size":"55 gal. drum","application":"Pyramic Plus LO","seriesPrice":6068,"coopPrice":6007.32},
+  "1531-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat","seriesPrice":3808,"coopPrice":3769.92},
+  "1532-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat PVDF Primer","seriesPrice":1831,"coopPrice":1812.69},
+  "1530-5UN":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"R-Mer Coat Primer","seriesPrice":1184,"coopPrice":1172.16},
+  "5702-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer","seriesPrice":188,"coopPrice":186.12},
+  "5702-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer","seriesPrice":1790,"coopPrice":1772.10},
+  "5701-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Revitalizer Metal","seriesPrice":204,"coopPrice":201.96},
+  "5701-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Revitalizer Metal","seriesPrice":1962,"coopPrice":1942.38},
+  "7630-5":{"coverage":"0.5 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"SA Primer","seriesPrice":416,"coopPrice":411.84},
+  "7425-3":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"3 gal. pail","application":"Silver Flash","seriesPrice":206,"coopPrice":203.94},
+  "7425-5":{"coverage":"2 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Silver Flash","seriesPrice":246,"coopPrice":243.54},
+  "7468-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Solex","seriesPrice":2079,"coopPrice":2058.21},
+  "7468-55":{"coverage":"Reference Application Guide","perPallet":"4","size":"55 gal. drum","application":"Solex","seriesPrice":20482,"coopPrice":20277.18},
+  "1643-5-PNT":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Custom Color","seriesPrice":1154,"coopPrice":1142.46},
+  "1643-5-GRY-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Gray","seriesPrice":718,"coopPrice":710.82},
+  "1643-5-SND-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat Sandstone","seriesPrice":718,"coopPrice":710.82},
+  "1643-5-WHT-U":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Tuff-Coat White","seriesPrice":718,"coopPrice":710.82},
+  "7817-3":{"coverage":"Reference Application Guide","perPallet":"36","size":"3 gal. pail","application":"Tuff-Flash Plus LO","seriesPrice":712,"coopPrice":704.88},
+  "7342-55":{"coverage":"Reference Data Sheet","perPallet":"4","size":"55 gal. drum","application":"WeatherScreen protective coating","seriesPrice":1868,"coopPrice":1849.32},
+  "7336-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking cold-process adhesive","seriesPrice":1804,"coopPrice":1785.96},
+  "7338-5":{"coverage":"4-6 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Weatherking Flashing Adhesive","seriesPrice":190,"coopPrice":188.10},
+  "7339-55":{"coverage":"IP 2-2.5 gal./sq.; FC 4-5 gal./sq.","perPallet":"4","size":"55 gal. drum","application":"Weatherking Plus WC cold-process adhesive","seriesPrice":1804,"coopPrice":1785.96},
+  "7810-5":{"coverage":"6-8 gal./100 sq. ft.","perPallet":"36","size":"5 gal. pail","application":"Wet-Cote","seriesPrice":213,"coopPrice":210.87},
+  "7828-MB-PNT-KIT":{"coverage":"N/A","perPallet":"N/A","size":"kit","application":"White-Knight Plus MB Adhesion Kit","seriesPrice":318,"coopPrice":314.82},
+  "2144":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Clear sealant","seriesPrice":23,"coopPrice":22.77},
+  "2144-BLK":{"coverage":"Approx. 20-30 LF at 1/4 in. bead","perPallet":"Verify","size":"10 oz. tube","application":"All-Sil Black sealant","seriesPrice":23,"coopPrice":22.77},
+  "2144-20-BLK":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Black sealant 20oz","seriesPrice":41,"coopPrice":40.59},
+  "2144-20-BRNZ":{"coverage":"Approx. 10-15 LF at 1/4 in. bead","perPallet":"Verify","size":"20 oz. sausage","application":"All-Sil Bronze sealant 20oz","seriesPrice":41,"coopPrice":40.59},
+  "6341":{"coverage":"N/A","perPallet":"Verify","size":"10/case","application":"Butyl sealing tape","seriesPrice":372,"coopPrice":368.28},
+  "1650-5":{"coverage":"Reference Application Guide","perPallet":"36","size":"5 gal. pail","application":"Gar-Rock","seriesPrice":203,"coopPrice":200.97},
+  "95-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner","seriesPrice":1230,"coopPrice":1217.70},
+  "99-C-IC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Inside Corner Gray","seriesPrice":1230,"coopPrice":1217.70},
+  "95-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner","seriesPrice":1230,"coopPrice":1217.70},
+  "99-C-OC-1NR":{"coverage":"N/A","perPallet":"24","size":"24/case","application":"KEE-Stone Outside Corner Gray","seriesPrice":1230,"coopPrice":1217.70},
+  "95-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone T-Joint","seriesPrice":873,"coopPrice":864.27},
+  "99-C-TJ-4":{"coverage":"N/A","perPallet":"100","size":"100/case","application":"KEE-Stone Reverse T-Joint","seriesPrice":873,"coopPrice":864.27},
+  "2512-3-U":{"coverage":"1/3 gal./100 sq. ft.","perPallet":"48","size":"3 gal. pail","application":"FC Primer","seriesPrice":652,"coopPrice":645.48},
+  "7352":{"coverage":"IP 25 lb./sq.; FC 60 lb./sq.","perPallet":"40","size":"50 lb. keg","application":"Garlastic KM Plus","seriesPrice":258,"coopPrice":255.42},
+  "21040-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB Gray","seriesPrice":800,"coopPrice":792.00},
+  "21050-G":{"coverage":"Reference Application Guide; system rates typically 1.5-2.0 gal./sq. per coat","perPallet":"36","size":"5 gal. pail","application":"Cool-Sil HB White","seriesPrice":800,"coopPrice":792.00},
+  "21060-G":{"coverage":"Reference Application Guide","perPallet":"80","size":"2 gal. pail","application":"Cool-Sil Flashing Grade","seriesPrice":595,"coopPrice":589.05},
+};
+
+const productNames = {
+  "4701":"OptiMax","4702":"OptiMax FR Mineral",
+  "4360":"StressPly","4365":"StressPly FR Mineral",
+  "4376":"StressPly Plus","4377":"StressPly Plus FR Mineral",
+  "4377-G-P-80":"StressPly Plus FR Min Sunburst",
+  "4383":"StressPly IV Plus","4384":"StressPly IV Plus Mineral",
+  "4385-W":"StressPly IV Plus UV Mineral",
+  "4901":"StressPly Legacy","4902":"StressPly Legacy Mineral",
+  "4902-S":"StressPly Legacy Mineral SA",
+  "4357":"StressPly EUV","4358-W":"StressPly EUV FR Mineral",
+  "4950":"StressPly Max","4951-W":"StressPly Max FR Mineral",
+  "4125":"StressPly SA FR Base Sheet",
+  "4364":"VersiPly 80","4369":"VersiPly Mineral",
+  "9500":"KEE-Stone FB 60","9500-25":"KEE-Stone FB 60 (25 ft)",
+  "9500-50":"KEE-Stone FB 60 (50 ft)","9501-NF":"KEE-Stone FB 60 NF Flashing",
+  "9504-24":"KEE-Stone FB 60 Detail Roll (24\")","9504-R":"KEE-Stone FB 60 Utility Roll",
+  "9525":"KEE-Stone FB 60 Gray","9525-50":"KEE-Stone FB 60 Gray (50 ft)",
+  "9600":"KEE-Stone HP","9600-50":"KEE-Stone HP (50 ft)",
+  "9601-NF":"KEE-Stone HP NF Flashing",
+  "9700":"KEE-Stone Legacy","9700-50":"KEE-Stone Legacy (50 ft)",
+  "9701-NF":"KEE-Stone Legacy NF Flashing",
+  "9901-NF":"KEE-Stone Legacy NF Flashing (Alt)",
+  "9904-24":"KEE-Stone HP Detail Roll (24\")","9904-R":"KEE-Stone HP Utility Roll",
+  "4113-P":"HPR TorchBase","4112":"HPR GlasBase",
+  "4116":"HPR Premium GlasBase","4122":"HPR GlasFelt",
+  "4121":"HPR Tri-Base Premium","4114":"HPR SA FR Base Sheet",
+  "4143-80-P":"FlexBase 80","4145-80-P":"FlexBase E 80",
+  "4144-80-P":"FlexBase Plus 80",
+  "4411-80":"StressBase 80","4411-80-PRM":"StressBase 80 Plus",
+  "4411-120":"StressBase 120",
+  "51-5411":"Ultra-Shield Torch Base",
+  "4879":"GRIP Polyester Firm","4876":"GRIP Polyester Soft",
+  "4133":"R-Mer Seal",
+  "7305-5-S":"Green-Lock Plus Membrane Adhesive",
+  "7340":"HPR All-Temp Asphalt",
+};
+
+const mappedProductNumbers = [
+  {match:"optimax fr mineral",number:"4702"},{match:"optimax",number:"4701"},
+  {match:"stressply iv plus uv mineral",number:"4385-W"},{match:"stressply iv plus mineral",number:"4384"},
+  {match:"stressply iv plus",number:"4383"},{match:"stressply plus fr min sunburst",number:"4377-G-P-80"},
+  {match:"stressply plus fr mineral",number:"4377"},{match:"stressply plus",number:"4376"},
+  {match:"stressply legacy",number:"4901"},{match:"stressply euv fr mineral",number:"4358-W"},
+  {match:"stressply euv",number:"4357"},{match:"stressply max fr mineral",number:"4951-W"},
+  {match:"stressply max",number:"4950"},{match:"stressply sa fr mineral",number:"4125"},
+  {match:"stressply fr mineral",number:"4365"},{match:"stressply",number:"4360"},
+  {match:"versiply mineral",number:"4369"},{match:"versiply 80",number:"4364"},
+  {match:"kee-stone fb 60 25 ft",number:"9500-25"},{match:"kee stone fb 60 25 ft",number:"9500-25"},
+  {match:"kee-stone fb 60 50 ft",number:"9500-50"},{match:"kee stone fb 60 50 ft",number:"9500-50"},
+  {match:"kee-stone fb 60 gray",number:"9525"},{match:"kee stone fb 60 gray",number:"9525"},
+  {match:"kee-stone fb 60",number:"9500"},{match:"kee stone fb 60",number:"9500"},
+  {match:"kee-stone hp nf flashing",number:"9601-NF"},{match:"kee stone hp nf flashing",number:"9601-NF"},
+  {match:"kee-stone hp 50 ft",number:"9600-50"},{match:"kee stone hp 50 ft",number:"9600-50"},
+  {match:"kee-stone hp",number:"9600"},{match:"kee stone hp",number:"9600"},
+  {match:"kee-stone legacy flashing",number:"9701-NF"},{match:"kee stone legacy flashing",number:"9701-NF"},
+  {match:"kee-stone legacy 50 ft",number:"9700-50"},{match:"kee stone legacy 50 ft",number:"9700-50"},
+  {match:"kee-stone legacy",number:"9700"},{match:"kee stone legacy",number:"9700"},
+  {match:"kee-stone 24 detail roll",number:"9504-24"},{match:"kee stone 24 detail roll",number:"9504-24"},
+  {match:"hpr torchbase",number:"4113-P"},{match:"hpr torch base",number:"4113-P"},
+  {match:"ultra-shield torch base",number:"51-5411"},{match:"ultra shield torch base",number:"51-5411"},
+  {match:"flexbase plus 80",number:"4144-80-P"},{match:"flexbase e 80",number:"4145-80-P"},
+  {match:"flexbase 80",number:"4143-80-P"},{match:"hpr premium glasbase",number:"4116"},
+  {match:"hpr glasbase",number:"4112"},{match:"hpr glasfelt",number:"4122"},
+  {match:"hpr tri-base premium",number:"4121"},{match:"hpr sa fr base sheet",number:"4114"},
+  {match:"stressbase 80 plus",number:"4411-80-PRM"},{match:"stressbase 120",number:"4411-120"},
+  {match:"stressbase 80",number:"4411-80"},{match:"sa base iv",number:"4150"},
+  {match:"r-mer seal",number:"4133"},{match:"r mer seal",number:"4133"},
+  {match:"green-lock plus membrane adhesive",number:"7305-5-S"},{match:"green lock plus membrane adhesive",number:"7305-5-S"},
+  {match:"green-lock plus",number:"7305-5-S"},{match:"green lock plus",number:"7305-5-S"},
+  {match:"hpr all-temp asphalt",number:"7340"},{match:"hpr all temp asphalt",number:"7340"},
+  {match:"black-knight cold",number:"7343-5"},{match:"black knight cold",number:"7343-5"},
+  {match:"black-knight mastic",number:"7824-5"},{match:"black knight mastic",number:"7824-5"},
+  {match:"black-knight primer",number:"7616-5"},{match:"black knight primer",number:"7616-5"},
+  {match:"garla-prime voc",number:"7619-55"},{match:"garla prime voc",number:"7619-55"},
+  {match:"garla-prime",number:"7612-5"},{match:"garla prime",number:"7612-5"},
+  {match:"cool-sil gray",number:"21145-G"},{match:"cool sil gray",number:"21145-G"},
+  {match:"cool-sil white",number:"21155-G"},{match:"cool sil white",number:"21155-G"},
+  {match:"cool-sil",number:"21155-G"},{match:"cool sil",number:"21155-G"},
+  {match:"weatherking plus wc",number:"7339-5"},{match:"weatherking",number:"7336-5"},
+  {match:"weatherscreen",number:"7342-5"},
+  {match:"pyramic plus lo base coat",number:"7476-5-U"},{match:"pyramic plus lo",number:"7475-5-U"},
+  {match:"pyramic base coat",number:"7476-5-U"},{match:"pyramic",number:"7475-5-U"},
+  {match:"stratamax gray",number:"7485-5-U"},{match:"stratamax white",number:"7480-5-U"},
+  {match:"white-knight plus wc base coat",number:"7839-5-U"},{match:"white knight plus wc base coat",number:"7839-5-U"},
+  {match:"white-knight plus base coat",number:"7837-5-U"},{match:"white knight plus base coat",number:"7837-5-U"},
+  {match:"white-knight plus wc",number:"7838-5-U"},{match:"white knight plus wc",number:"7838-5-U"},
+  {match:"white-knight wc",number:"7835"},{match:"white knight wc",number:"7835"},
+  {match:"white-knight plus",number:"7828-5-U"},{match:"white knight plus",number:"7828-5-U"},
+  {match:"garla-brite",number:"7411-5"},{match:"garla brite",number:"7411-5"},
+  {match:"silver-shield",number:"7421-5"},{match:"silver shield",number:"7421-5"},
+  {match:"garla-block 2k",number:"7300-5"},{match:"garla block 2k",number:"7300-5"},
+  {match:"garla-block",number:"7635-5"},{match:"garla block",number:"7635-5"},
+  {match:"sa primer",number:"7630-5"},
+  {match:"cool-sil single ply primer",number:"21030-G"},{match:"cool sil single ply primer",number:"21030-G"},
+  {match:"cool-sil bleed block primer",number:"21110-G"},{match:"cool sil bleed block primer",number:"21110-G"},
+  {match:"cool-sil bleed blocker primer",number:"21110-G"},{match:"cool sil bleed blocker primer",number:"21110-G"},
+  {match:"metal roof primer",number:"21140-G"},
+  {match:"kee-lock spatter spray",number:"7370-10"},{match:"kee lock spatter spray",number:"7370-10"},
+  {match:"kee-lock foam drum",number:"7350-30"},{match:"kee lock foam drum",number:"7350-30"},
+  {match:"kee-lock foam box",number:"7350-10"},{match:"kee lock foam box",number:"7350-10"},
+  {match:"kee-lock foam",number:"7350-10"},{match:"kee lock foam",number:"7350-10"},
+  {match:"liquitec fg gray",number:"7875-KIT"},{match:"liquitec fg white",number:"7870-KIT"},
+  {match:"liquitec base coat",number:"7847-KIT"},{match:"liquitec",number:"7848-KIT"},
+  {match:"garlastic km plus",number:"7352"},
+  {match:"cpr white coating",number:"5301-5"},{match:"cpr seam sealer",number:"5309-5"},
+  {match:"cpr base coating",number:"5307-5"},{match:"cpr",number:"5301-5"},
+  {match:"revitalizer metal",number:"5701-5"},{match:"revitalizer",number:"5702-5"},
+].sort((a,b) => b.match.length - a.match.length);
+
+const systemBuilderCatalog = {
+  Restoration: {
+    warrantyTypes: ["Garland Limited Restoration Warranty"],
+    materials: [
+      { name: "Gravel", systems: [
+        { product: "Black-Knight Cold", terms: [10], primer: "Black-Knight Primer", description: "6.0-8.0 gal./sq. Black-Knight Cold with gravel" },
+        { product: "WeatherScreen", terms: [10], primer: "Garla-Prime", description: "6.0-8.0 gal./sq. plus gravel" },
+        { product: "Cool-Sil Gravel-Surfaced Roof Restoration", terms: [15], primer: "Garla-Block 2K", description: "Cool-Sil Eliminator 8.0 gal./sq.; Cool-Sil 2.0 gal./sq." },
+      ]},
+      { name: "Granule Modified Bitumen", systems: [
+        { product: "White-Knight Plus - Partially Reinforced", terms: [10], primer: "Garla-Block", description: "Membrane laps with Unibond or 3-course; field 4.0 gal./sq." },
+        { product: "Cool-Sil - Partially Reinforced", terms: [10], primer: "Cool-Sil Bleed Block Primer", description: "Membrane laps with Unibond or 3-course; field 4.0 gal./sq." },
+        { product: "White-Knight Plus - Fully Reinforced", terms: [15], primer: "Garla-Block", description: "4.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+        { product: "LiquiTec - Partially Reinforced", terms: [15], primer: "Garla-Block", description: "Membrane laps with Unibond or 3-course; field 4.0 gal./sq." },
+        { product: "LiquiTec - Fully Reinforced", terms: [20], primer: "Garla-Block", description: "4.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+      ]},
+      { name: "Smooth Modified Bitumen", systems: [
+        { product: "White-Knight Plus - Partially Reinforced", terms: [10], primer: "Garla-Block", description: "Membrane laps with Unibond or 3-course; field 3.5 gal./sq." },
+        { product: "Cool-Sil - Partially Reinforced", terms: [10], primer: "Cool-Sil Bleed Block Primer", description: "Membrane laps with Unibond or 3-course; field 3.5 gal./sq." },
+        { product: "White-Knight Plus - Fully Reinforced", terms: [15], primer: "Garla-Block", description: "3.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+        { product: "LiquiTec - Partially Reinforced", terms: [15], primer: "Garla-Block", description: "Membrane laps with Unibond or 3-course; field 3.5 gal./sq." },
+        { product: "LiquiTec - Fully Reinforced", terms: [20], primer: "Garla-Block", description: "3.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+      ]},
+      { name: "Single Ply", systems: [
+        { product: "White-Knight Plus - Not Fabric Reinforced", terms: [10], primer: "Not required", description: "Membrane seams 2.0 gal./sq.; field 2.5 gal./sq." },
+        { product: "LiquiTec - Not Fabric Reinforced", terms: [10], primer: "Not required", description: "Membrane seams 2.0 gal./sq.; field 2.5 gal./sq." },
+        { product: "Cool-Sil - Not Fabric Reinforced", terms: [10], primer: "Cool-Sil Single Ply Primer", description: "Membrane seams 2.0 gal./sq.; field 2.5 gal./sq." },
+        { product: "White-Knight Plus - Partially Reinforced", terms: [10], primer: "Not required", description: "Membrane laps with Unibond or 3-course; field 2.5 gal./sq." },
+        { product: "Cool-Sil - Partially Reinforced", terms: [10], primer: "Cool-Sil Single Ply Primer", description: "Membrane laps with Unibond or 3-course; field 2.5 gal./sq." },
+        { product: "White-Knight Plus - Fully Reinforced", terms: [15], primer: "Not required", description: "3.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+        { product: "LiquiTec - Partially Reinforced", terms: [15], primer: "Not required", description: "Membrane laps with Unibond or 3-course; field 2.5 gal./sq." },
+        { product: "LiquiTec - Fully Reinforced", terms: [20], primer: "Not required", description: "3.0 gal./sq. base coat, fabric reinforcement, 2.0 gal./sq. top coat" },
+      ]},
+      { name: "Metal", systems: [
+        { product: "Revitalizer Metal - Fully Reinforced", terms: [10], primer: "Metal Roof Primer, spot primed on rust", description: "5.0 gal./sq. full fabric and reflective coating" },
+        { product: "CPR", terms: [10], primer: "Not required", description: "Side laps CPR Seam Sealer; end laps UniBond or 3-course CPR; field 3.0 gal./sq." },
+        { product: "Cool-Sil over Metal", terms: [10], primer: "Metal Roof Primer", description: "Side laps 1.5 gal./sq.; end laps UniBond or 3-course; field 2.5 gal./sq." },
+        { product: "LiquiTec over Metal", terms: [10], primer: "Metal Roof Primer", description: "Side laps 1.5 gal./sq.; end laps UniBond or 3-course; field 2.5 gal./sq." },
+      ]},
+    ],
+  },
+  Recover: {
+    warrantyTypes: ["Garland Standard Warranty"],
+    materials: [
+      { name: "Recover / Retrofit over Existing Roof", systems: [
+        { product: "New Garland Roof System over Existing Roof", terms: [15,20,25,30],
+          capSheets: ["Optimax","StressPly Legacy","StressPly EUV","StressPly Max","StressPly","StressPly Plus","StressPly IV Plus","KEE-Stone FB 60","KEE-Stone HP"],
+          capAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt","Torch Applied where applicable"],
+          baseSheets: ["StressBase 80","FlexBase 80","StressBase 80 Plus","FlexBase E 80","FlexBase Plus 80","HPR Torchbase","Ultra-Shield Torchbase"],
+          baseAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt"],
+          surfacing: ["Cool-Sil","Pyramic","Pyramic Plus LO","StrataMax","Garla-Brite","Silver-Shield","Flood & Gravel","Mineral Surface","No surfacing"],
+          description: "Requires structural evaluation and infrared scan per warranty chart.",
+        },
+      ]},
+    ],
+  },
+  "New Roof/Reroof": {
+    warrantyTypes: ["Garland Standard Warranty","Garland System NDL","Garland Premium NDL"],
+    materials: [
+      { name: "Low Slope Modified Bitumen", systems: [
+        { product: "Optimax / FlexBase Premium Assembly", terms: [20,25,30,35,40],
+          capSheets: ["Optimax"],
+          capAdhesives: ["Green-Lock Plus","Weatherking","Garlastic KM Plus"],
+          baseSheets: ["FlexBase E 80","FlexBase Plus E 80"],
+          baseAdhesives: ["Green-Lock Plus","Weatherking","Garlastic KM Plus"],
+          surfacing: ["Pyramic","Pyramic Plus LO","StrataMax","Garla-Brite","Silver-Shield","Flood & Gravel"],
+        },
+        { product: "StressPly Premium Assembly", terms: [20,25,30,35],
+          capSheets: ["StressPly Legacy","StressPly EUV","StressPly Max"],
+          capAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Garlastic KM Plus"],
+          baseSheets: ["FlexBase E 80","FlexBase Plus 80"],
+          baseAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Garlastic KM Plus"],
+          surfacing: ["Cool-Sil","Pyramic","Pyramic Plus LO","StrataMax","Garla-Brite","Silver-Shield","Flood & Gravel"],
+        },
+        { product: "StressPly Standard/System NDL Assembly", terms: [20,25,30],
+          capSheets: ["Optimax","StressPly Legacy","StressPly EUV","StressPly Max","StressPly","StressPly Plus","StressPly IV Plus"],
+          capAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt","Torch Applied where applicable"],
+          baseSheets: ["StressBase 80","FlexBase 80","StressBase 80 Plus","HPR Glasfelt","HPR Premium Glasbase","HPR Tri-Base Premium","HPR Torchbase","Ultra-Shield Torchbase","SA Base IV"],
+          baseAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt"],
+          surfacing: ["Cool-Sil","Pyramic","Pyramic Plus LO","StrataMax","Garla-Brite","Silver-Shield","Flood & Gravel","Mineral Surface"],
+        },
+        { product: "Self-Adhering / VersiPly Assembly", terms: [20,25],
+          capSheets: ["StressPly SA","VersiPly"],
+          capAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt"],
+          baseSheets: ["StressBase 80","FlexBase 80","StressBase 80 Plus","HPR Glasfelt","HPR Premium Glasbase","HPR Tri-Base Premium","HPR SA FR Base Sheet"],
+          baseAdhesives: ["Green-Lock Plus","Weatherking","Weatherking Plus WC","Hot Asphalt"],
+          surfacing: ["Cool-Sil","Pyramic","Pyramic Plus LO","StrataMax","Garla-Brite","Silver-Shield","Flood & Gravel","Mineral Surface"],
+        },
+      ]},
+      { name: "KEE Hybrid", systems: [
+        { product: "KEE-Stone HP Premium Assembly", terms: [20,25,30,35,40],
+          capSheets: ["KEE-Stone HP"],
+          capAdhesives: ["KEE-Lock Foam","KEE-Lock Spatter Spray"],
+          baseSheets: ["FlexBase E 80","FlexBase Plus 80","HPR Torchbase"],
+          baseAdhesives: ["Green-Lock Plus","Torch Applied for HPR Torchbase"],
+          surfacing: ["No surfacing"],
+        },
+        { product: "KEE-Stone FB 60 / HP Standard Assembly", terms: [20,25,30],
+          capSheets: ["KEE-Stone FB 60","KEE-Stone HP"],
+          capAdhesives: ["KEE-Lock Foam","KEE-Lock Spatter Spray","Hot Asphalt"],
+          baseSheets: ["FlexBase 80","FlexBase E 80","FlexBase Plus 80","StressBase 80","StressBase 80 Plus","HPR Torchbase","Ultra-Shield Torchbase"],
+          baseAdhesives: ["Green-Lock Plus","Hot Asphalt"],
+          surfacing: ["No surfacing"],
+        },
+      ]},
+      { name: "BUR with Gravel Surface", systems: [
+        { product: "BUR with Gravel Surface", terms: [15,20,25,30],
+          capSheets: ["Garland Plies"],
+          capAdhesives: ["Garland Adhesive"],
+          baseSheets: ["Garland Plies"],
+          baseAdhesives: ["Garland Adhesive"],
+          surfacing: ["Black-Knight Cold Flood Coat","Black-Stallion Cold Flood Coat","WeatherScreen Flood Coat","Garlastic KM Plus Flood Coat"],
+        },
+      ]},
+      { name: "Metal Systems", systems: [
+        { product: "Garland Select 40-year NDL R-Mer Shield", terms: [40],
+          capSheets: ["R-Mer Shield"], capAdhesives: ["Mechanically seamed metal panel"],
+          baseSheets: ["R-Mer Seal"], baseAdhesives: ["Self-Adhered"],
+          surfacing: ["30-year limited fluorocarbon paint finish"],
+          description: "Panel: R-Mer Shield; underlayment: R-Mer Seal; shop drawings required; seamer rental required; 2:12 minimum slope.",
+        },
+        { product: "Garland Preferred 30-year NDL R-Mer Shield", terms: [30],
+          capSheets: ["R-Mer Shield"], capAdhesives: ["Mechanically seamed metal panel"],
+          baseSheets: ["R-Mer Seal","Non-Garland Underlayment","Open framing"],
+          baseAdhesives: ["Self-Adhered","Mechanical fastening / open framing"],
+          surfacing: ["30-year limited fluorocarbon paint finish"],
+          description: "Panel: R-Mer Shield; R-Mer Seal, non-Garland underlayment, or open framing; shop drawings required; seamer rental required; 1/4:12 minimum slope.",
+        },
+        { product: "30-year Limited R-Mer Loc", terms: [30],
+          capSheets: ["R-Mer Loc"], capAdhesives: ["Mechanically seamed metal panel"],
+          baseSheets: ["R-Mer Seal","Non-Garland Underlayment","Open framing"],
+          baseAdhesives: ["Self-Adhered","Mechanical fastening / open framing"],
+          surfacing: ["30-year limited fluorocarbon paint finish"],
+          description: "Panel: R-Mer Loc; shop drawings required; seamer rental required; 3:12 minimum slope.",
+        },
+        { product: "20-year Limited R-Mer Loc", terms: [20],
+          capSheets: ["R-Mer Loc"], capAdhesives: ["Mechanically seamed metal panel"],
+          baseSheets: ["R-Mer Seal","Non-Garland Underlayment"],
+          baseAdhesives: ["Self-Adhered","Mechanical fastening"],
+          surfacing: ["30-year limited fluorocarbon paint finish"],
+          description: "Panel: R-Mer Loc; shop drawings required; seamer rental required; 1-1/2:12 to 3:12 slope.",
+        },
+      ]},
+    ],
+  },
+};
+
+// ── Utility functions ────────────────────────────────────────────────────────
+
+function esc(v) {
+  return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function normalize(v) {
+  return String(v||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+
+function normProjType(v) {
+  return normalize(v)==="new roof" ? "New Roof/Reroof" : v;
+}
+
+function compareText(a,b) {
+  return String(a||"").localeCompare(String(b||""));
+}
+
+function expandChoices(values) {
+  const out = [];
+  (values||[]).forEach(v => {
+    const key = normalize(v);
+    const variants = productChoiceVariants[key];
+    out.push(...(variants||[v]));
+  });
+  return [...new Set(out.filter(Boolean))];
+}
+
+function slopeMult(rise) {
+  const r = Number(rise||0);
+  return Math.sqrt(144 + r*r) / 12;
+}
+
+function adjustedArea() {
+  const sqft = Number(document.getElementById("tArea")?.value || 0);
+  const slope = Number(document.getElementById("tSlope")?.value || 0);
+  const waste = Number(document.getElementById("tWaste")?.value || 10) / 100;
+  if (!sqft) return 0;
+  return sqft * slopeMult(slope) * (1 + waste);
+}
+
+function catalogForType(type) {
+  return systemBuilderCatalog[normProjType(type||FALLBACK)] || systemBuilderCatalog[FALLBACK];
+}
+
+function materialFor(catalog, value) {
+  return catalog.materials.find(m => m.name === value) || catalog.materials[0];
+}
+
+function systemFor(material, value) {
+  return material?.systems.find(s => s.product === value) || material?.systems[0] || {};
+}
+
+function sysLogic(system, selected={}) {
+  const cap = normalize(selected.capSheet||"");
+  const base = normalize(selected.baseSheet||"");
+  const product = normalize(system.product||"");
+  const isRestoration = normProjType(selected.projectType||"") === "Restoration";
+  const logic = {
+    capSheets: system.capSheets || [],
+    capAdhesives: system.capAdhesives || [],
+    baseSheets: system.baseSheets || [],
+    baseAdhesives: system.baseAdhesives || [],
+    surfacing: system.surfacing || [],
+    warnings: [],
+  };
+  if (isRestoration) {
+    logic.capSheets = logic.capAdhesives = logic.baseSheets = logic.baseAdhesives = logic.surfacing = [];
+    return logic;
+  }
+  if (cap.includes("stressply iv plus") || product.includes("stressply iv")) {
+    logic.capAdhesives = ["Torch Applied"];
+    logic.baseSheets = ["HPR Torchbase","Ultra-Shield Torchbase","SA Base IV"];
+    logic.baseAdhesives = base.includes("sa base iv") ? ["Self-Adhered"] : ["Torch Applied"];
+    logic.warnings.push("StressPly IV Plus is torch-applied; use torch-applied adhesive logic with a compatible torch base.");
+  }
+  if (cap.includes("stressply sa") || cap.includes("versiply") || product.includes("self-adhering")) {
+    logic.capAdhesives = ["Self-Adhered"];
+    logic.baseSheets = ["HPR SA FR Base Sheet"];
+    logic.baseAdhesives = ["Self-Adhered"];
+  }
+  if (base.includes("torchbase") || base.includes("ultra-shield torch")) {
+    logic.baseAdhesives = ["Torch Applied"];
+    logic.warnings.push("Selected torch base sheet locks base adhesive to Torch Applied.");
+  }
+  if (base.includes("sa base") || base.includes("sa fr")) {
+    logic.baseAdhesives = ["Self-Adhered"];
+  }
+  if (cap.includes("kee stone") || product.includes("kee stone")) {
+    logic.capAdhesives = logic.capAdhesives.filter(i => normalize(i).includes("kee lock") || normalize(i).includes("hot asphalt"));
+    if (!logic.capAdhesives.length) logic.capAdhesives = ["KEE-Lock Foam","KEE-Lock Spatter Spray"];
+    logic.surfacing = ["No surfacing"];
+    logic.warnings.push("KEE-Stone assemblies use KEE-Lock adhesive and no surfacing.");
+  }
+  if (normalize(selected.projectType||"").includes("recover")) {
+    logic.warnings.push("Recover work: include structural review, moisture scan, and attachment verification before final system selection.");
+  }
+  return logic;
+}
+
+function primerFor(system, material) {
+  const primer = system?.primer || "Not applicable";
+  const sub = normalize(material||"");
+  if ((sub==="single ply"||sub==="metal") && normalize(primer).includes("garla block")) return "Not required";
+  return primer;
+}
+
+function systemMatchesFilters(system, sel={}) {
+  const term = parseInt(String(sel.term||"").replace(/\D/g,""),10);
+  const cap = normalize(sel.capSheet||"");
+  const termOk = !term || (system.terms||[]).includes(term);
+  const capOptions = expandChoices(system.capSheets||[]).map(normalize);
+  const capOk = !cap || cap==="not applicable" || capOptions.includes(cap);
+  return termOk && capOk;
+}
+
+function warrantyOptions(material, projectType) {
+  const isRest = normProjType(projectType||"") === "Restoration";
+  const terms = new Set();
+  const caps = new Set();
+  (material?.systems||[]).forEach(sys => {
+    (sys.terms||[]).forEach(t => terms.add(`${t}-year`));
+    if (!isRest) expandChoices(sys.capSheets||[]).forEach(c => caps.add(c));
+  });
+  return {
+    terms: [...terms].sort((a,b) => parseInt(a)-parseInt(b)),
+    caps: isRest ? ["Not applicable"] : [...caps].sort((a,b) => a.localeCompare(b)),
+  };
+}
+
+function findProduct(name) {
+  if (!name) return null;
+  const norm = normalize(name);
+  const skip = ["not applicable","no surfacing","torch applied","self-adhered","flood & gravel",
+    "mineral surface","generic hot asphalt","torch applied where applicable","garland adhesive",
+    "garland plies","mechanically seamed metal panel","r-mer shield","r-mer loc","r-mer wall-pan",
+    "non-garland underlayment","open framing","mechanical fastening / open framing",
+    "mechanical fastening","30-year limited fluorocarbon paint finish","not required",
+    "self-adhered","torch applied for hpr torchbase","black-stallion cold flood coat",
+    "garlastic km plus flood coat","black-knight cold flood coat","weatherscreen flood coat",
+    "flood coat and aggregate","r mer shield","r mer loc","r mer wall pan",
+    "intelliwrap underlayment","flexbase plus e 80"];
+  if (skip.some(s => norm === s || norm.startsWith(s))) return null;
+
+  let found = mappedProductNumbers.find(p => normalize(p.match) === norm);
+  if (!found) {
+    for (const p of mappedProductNumbers) {
+      if (norm.includes(normalize(p.match))) { found = p; break; }
+    }
+  }
+  if (!found) return null;
+  const det = productNumberDetails[found.number];
+  if (!det) return { number: found.number, name, coverage: null, size: null, seriesPrice: null };
+  return { number: found.number, name: det.application || productNames[found.number] || name, ...det };
+}
+
+function calcQty(detail, area) {
+  if (!detail || !area || area <= 0) return null;
+  const cov = (detail.coverage||"").toLowerCase();
+  const size = (detail.size||"").toLowerCase();
+
+  // sq ft per roll
+  const rollM = cov.match(/(\d[\d,]*)\s*sq\.\s*ft\.\/roll/);
+  if (rollM) {
+    const sqPer = parseInt(rollM[1].replace(/,/g,""));
+    return { qty: Math.ceil(area/sqPer), unit: "rolls" };
+  }
+
+  // gal per sq (parse IP and FC)
+  let galPerSq = 0;
+  const ipM = cov.match(/ip\s+(\d+(?:\.\d+)?)\s*(?:[-–]\s*(\d+(?:\.\d+)?))?\s*gal\.?\/sq\.?/);
+  if (ipM) galPerSq = parseFloat(ipM[2]||ipM[1]);
+
+  if (!galPerSq) {
+    const simpleM = cov.match(/^(\d+(?:\.\d+)?)\s*(?:[-–]\s*(\d+(?:\.\d+)?))?\s*gal\.?\/(?:sq\.?|100\s*sq\.?\s*ft\.?)/);
+    if (simpleM) galPerSq = parseFloat(simpleM[2]||simpleM[1]);
+  }
+  if (!galPerSq) {
+    const galHundM = cov.match(/(\d+(?:\.\d+)?)\s*(?:[-–]\s*(\d+(?:\.\d+)?))?\s*gal\.?\/100\s*sq\.?\s*ft\./);
+    if (galHundM) galPerSq = parseFloat(galHundM[2]||galHundM[1]);
+  }
+
+  if (galPerSq > 0) {
+    const totalGal = (area/100) * galPerSq;
+    let unitSize = 5, unitLabel = "pails (5 gal)";
+    if (size.includes("55 gal")||size.includes("drum")) { unitSize=55; unitLabel="drums (55 gal)"; }
+    else if (size.includes("4.5 gal")) { unitSize=4.5; unitLabel="pails (4.5 gal)"; }
+    else if (size.includes("3.5 gal")) { unitSize=3.5; unitLabel="pails (3.5 gal)"; }
+    else if (size.includes("3 gal")) { unitSize=3; unitLabel="pails (3 gal)"; }
+    else if (size.includes("2 gal")) { unitSize=2; unitLabel="pails (2 gal)"; }
+    else if (size.includes("5 gal")) { unitSize=5; unitLabel="pails (5 gal)"; }
+    return { qty: Math.ceil(totalGal/unitSize), unit: unitLabel };
+  }
+
+  // lb per sq
+  const lbM = cov.match(/ip\s+(\d+)\s*lb\.?\/sq\.?/i) || cov.match(/^(\d+)\s*lb\.?\/sq\.?/i);
+  if (lbM) {
+    const lbPerSq = parseInt(lbM[1]);
+    const totalLb = (area/100) * lbPerSq;
+    let unitSize=100, unitLabel="kegs (100 lb)";
+    if (size.includes("50 lb")) { unitSize=50; unitLabel="kegs (50 lb)"; }
+    return { qty: Math.ceil(totalLb/unitSize), unit: unitLabel };
+  }
+
+  return null;
+}
+
+function fmt$(n) {
+  if (n==null||isNaN(n)) return "—";
+  return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function fillSel(id, items, current) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const val = current !== undefined ? current : el.value;
+  el.innerHTML = items.map(i => `<option value="${esc(i)}"${i===val?" selected":""}>${esc(i)}</option>`).join("");
+  if (!items.includes(el.value) && items.length) el.value = items[0];
+}
+
+// ── Coverage Rates ───────────────────────────────────────────────────────────
+
+function buildCovData() {
+  const seen = new Set();
+  const items = [];
+  for (const [num, det] of Object.entries(productNumberDetails)) {
+    if (!det.coverage || seen.has(num)) continue;
+    seen.add(num);
+    const name = det.application ? det.application : (productNames[num]||`#${num}`);
+    const covL = (det.coverage||"").toLowerCase();
+    const sizeL = (det.size||"").toLowerCase();
+    let cat;
+    if (covL.includes("sq. ft./roll")) cat = "Roll Goods";
+    else if (sizeL.includes("pail")||sizeL.includes("drum")||covL.includes("gal.")||det.wetMil) cat = "Coatings, Mastics & Adhesives";
+    else if (sizeL.includes("cartridge")||sizeL.includes("tube")||covL.includes(" lf ")||covL.includes("lf per")) cat = "Sealants & Accessories";
+    else if (sizeL.includes("keg")||covL.includes("lb./sq.")) cat = "Coatings, Mastics & Adhesives";
+    else cat = "Other";
+    items.push({ number:num, name, cat, coverage:det.coverage, size:det.size||"—", perPallet:det.perPallet||"—", wetMil:det.wetMil||"" });
+  }
+  return items.sort((a,b) => compareText(a.cat,b.cat)||compareText(a.number,b.number));
+}
+
+function renderCoverage() {
+  const all = buildCovData();
+  const cats = [...new Set(all.map(i=>i.cat))].sort();
+
+  // populate category filter
+  const catEl = document.getElementById("covCat");
+  const curCat = catEl.value||"all";
+  catEl.innerHTML = `<option value="all">All categories</option>${cats.map(c=>`<option value="${esc(c)}"${c===curCat?" selected":""}>${esc(c)}</option>`).join("")}`;
+
+  const search = normalize(document.getElementById("covSearch")?.value||"");
+  const filtered = all.filter(item => {
+    const catOk = curCat==="all" || item.cat===curCat;
+    const srchOk = !search || normalize(item.number).includes(search)||normalize(item.name).includes(search)||normalize(item.coverage).includes(search);
+    return catOk && srchOk;
+  });
+
+  document.getElementById("covCount").textContent = `${filtered.length} product${filtered.length!==1?"s":""}`;
+
+  const groups = {};
+  filtered.forEach(i => { (groups[i.cat]=groups[i.cat]||[]).push(i); });
+
+  let html = "";
+  Object.entries(groups).sort(([a],[b])=>compareText(a,b)).forEach(([cat,items]) => {
+    html += `<tr class="cat-hdr"><td colspan="5">${esc(cat)}</td></tr>`;
+    items.forEach(item => {
+      html += `<tr>
+        <td class="pnum">${esc(item.number)}</td>
+        <td><span class="pname">${esc(item.name)}</span></td>
+        <td>${esc(item.coverage)}${item.wetMil?`<div class="wetmil">${esc(item.wetMil)}</div>`:""}</td>
+        <td>${esc(item.size)}</td>
+        <td>${esc(item.perPallet)}</td>
+      </tr>`;
+    });
+  });
+
+  document.getElementById("covBody").innerHTML = html || `<tr><td colspan="5" class="empty">No products match this search.</td></tr>`;
+}
+
+// ── Warranty Systems ─────────────────────────────────────────────────────────
+
+function renderWarranty() {
+  const projType = document.getElementById("wProjType").value || FALLBACK;
+  const catalog = catalogForType(projType);
+  const matEl = document.getElementById("wMaterial");
+  const curMat = matEl.value || "";
+  fillSel("wMaterial", catalog.materials.map(m=>m.name), curMat);
+  const material = materialFor(catalog, matEl.value);
+
+  const isRest = normProjType(projType) === "Restoration";
+  const resultsEl = document.getElementById("warrantyResults");
+
+  if (!material || !material.systems.length) {
+    resultsEl.innerHTML = `<div class="empty">No systems found for this selection.</div>`;
+    return;
+  }
+
+  let html = "";
+  material.systems.forEach(sys => {
+    const terms = (sys.terms||[]).map(t=>`${t}-year`).join(", ");
+    html += `<div class="panel" style="margin-bottom:12px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <div>
+          <div class="section-label">${esc(catalog.warrantyTypes?.[0]||"")}</div>
+          <h3 style="margin:0;font-size:1rem">${esc(sys.product)}</h3>
+        </div>
+        <div class="chip-list">${(sys.terms||[]).map(t=>`<span class="chip">${t}-yr</span>`).join("")}</div>
+      </div>`;
+
+    if (isRest) {
+      html += `<table class="sys-table">
+        <tr><td>Warranty Terms</td><td>${esc(terms)}</td></tr>
+        <tr><td>Primer</td><td>${esc(sys.primer||"Not applicable")}</td></tr>
+        ${sys.description?`<tr><td>System Notes</td><td>${esc(sys.description)}</td></tr>`:""}
+      </table>`;
+    } else {
+      const caps = expandChoices(sys.capSheets||[]);
+      html += `<table class="sys-table">
+        <tr><td>Warranty Terms</td><td>${esc(terms)}</td></tr>
+        <tr><td>Cap Sheet Options</td><td><div class="chip-list">${caps.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div></td></tr>
+        <tr><td>Cap Adhesive Options</td><td><div class="chip-list">${(sys.capAdhesives||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div></td></tr>
+        <tr><td>Base Sheet Options</td><td><div class="chip-list">${expandChoices(sys.baseSheets||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div></td></tr>
+        <tr><td>Base Adhesive Options</td><td><div class="chip-list">${(sys.baseAdhesives||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div></td></tr>
+        <tr><td>Surfacing Options</td><td><div class="chip-list">${(sys.surfacing||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div></td></tr>
+        ${sys.description?`<tr><td>Notes</td><td>${esc(sys.description)}</td></tr>`:""}
+      </table>`;
+    }
+    html += `</div>`;
+  });
+
+  resultsEl.innerHTML = html;
+}
+
+// ── Takeoff Estimator ────────────────────────────────────────────────────────
+
+function renderTakeoffSystem() {
+  const projType = document.getElementById("tProjType").value || FALLBACK;
+  const catalog = catalogForType(projType);
+  const isRest = normProjType(projType) === "Restoration";
+
+  const curMat = document.getElementById("tMaterial").value || "";
+  fillSel("tMaterial", catalog.materials.map(m=>m.name), curMat);
+  const material = materialFor(catalog, document.getElementById("tMaterial").value);
+
+  const curSys = document.getElementById("tSystem").value || "";
+  fillSel("tSystem", (material?.systems||[]).map(s=>s.product), curSys);
+  const system = systemFor(material, document.getElementById("tSystem").value);
+
+  const logic = sysLogic(system, {
+    projectType: projType,
+    capSheet: document.getElementById("tCapSheet").value,
+    baseSheet: document.getElementById("tBaseSheet").value,
+  });
+
+  const hide = id => { const el=document.getElementById(id); if(el) el.hidden=true; };
+  const show = id => { const el=document.getElementById(id); if(el) el.hidden=false; };
+
+  if (isRest) {
+    ["fCapSheet","fCapAdh","fBaseSheet","fBaseAdh","fSurfacing"].forEach(hide);
+    document.getElementById("tPrimer").value = primerFor(system, document.getElementById("tMaterial").value);
+  } else {
+    const caps = expandChoices(logic.capSheets);
+    if (caps.length) { show("fCapSheet"); fillSel("tCapSheet", caps, document.getElementById("tCapSheet").value); }
+    else hide("fCapSheet");
+
+    if (logic.capAdhesives.length) { show("fCapAdh"); fillSel("tCapAdh", logic.capAdhesives, document.getElementById("tCapAdh").value); }
+    else hide("fCapAdh");
+
+    const bases = expandChoices(logic.baseSheets);
+    if (bases.length) { show("fBaseSheet"); fillSel("tBaseSheet", bases, document.getElementById("tBaseSheet").value); }
+    else hide("fBaseSheet");
+
+    if (logic.baseAdhesives.length) { show("fBaseAdh"); fillSel("tBaseAdh", logic.baseAdhesives, document.getElementById("tBaseAdh").value); }
+    else hide("fBaseAdh");
+
+    if (logic.surfacing.length) { show("fSurfacing"); fillSel("tSurfacing", logic.surfacing, document.getElementById("tSurfacing").value); }
+    else hide("fSurfacing");
+
+    document.getElementById("tPrimer").value = primerFor(system, document.getElementById("tMaterial").value);
+  }
+
+  renderTakeoffResults();
+}
+
+function renderTakeoffResults() {
+  const area = adjustedArea();
+  const projType = document.getElementById("tProjType").value || FALLBACK;
+  const isRest = normProjType(projType) === "Restoration";
+  const system = systemFor(
+    materialFor(catalogForType(projType), document.getElementById("tMaterial").value),
+    document.getElementById("tSystem").value
+  );
+  const logic = sysLogic(system, {
+    projectType: projType,
+    capSheet: document.getElementById("tCapSheet")?.value||"",
+    baseSheet: document.getElementById("tBaseSheet")?.value||"",
+  });
+  const primer = primerFor(system, document.getElementById("tMaterial")?.value||"");
+
+  const resultsEl = document.getElementById("takeoffResults");
+  if (!area) {
+    resultsEl.innerHTML = `<div class="panel"><p class="empty" style="padding:20px 0;margin:0">Enter a roof area to calculate material quantities.</p></div>`;
+    return;
+  }
+
+  const sqft = Number(document.getElementById("tArea")?.value||0);
+  const slopeV = Number(document.getElementById("tSlope")?.value||0);
+  const wasteV = Number(document.getElementById("tWaste")?.value||10);
+  const adjSq = area / 100;
+
+  // Build component list
+  const components = [];
+
+  if (isRest) {
+    // Restoration: show fluid product and primer
+    components.push({ role: "Fluid-Applied Product", name: system.product||"", qty: null, detail: null });
+    if (primer && primer !== "Not applicable" && primer !== "Not required") {
+      components.push({ role: "Primer", name: primer, qty: null, detail: null });
+    }
+  } else {
+    const capSheet = document.getElementById("tCapSheet")?.value||"";
+    const capAdh = document.getElementById("tCapAdh")?.value||"";
+    const baseSheet = document.getElementById("tBaseSheet")?.value||"";
+    const baseAdh = document.getElementById("tBaseAdh")?.value||"";
+    const surfacing = document.getElementById("tSurfacing")?.value||"";
+
+    if (primer && primer!=="Not applicable"&&primer!=="Not required") {
+      components.push({ role: "Primer", name: primer });
+    }
+    if (capSheet) components.push({ role: "Cap Sheet", name: capSheet });
+    if (capAdh && !["Torch Applied","Self-Adhered","Torch Applied where applicable","Torch Applied for HPR Torchbase"].includes(capAdh)) {
+      components.push({ role: "Cap Sheet Adhesive", name: capAdh });
+    } else if (capAdh) {
+      components.push({ role: "Cap Sheet Adhesive", name: capAdh, noCalc: true });
+    }
+    if (baseSheet) components.push({ role: "Base Sheet", name: baseSheet });
+    if (baseAdh && !["Torch Applied","Self-Adhered","Hot Asphalt","Generic Hot Asphalt"].includes(baseAdh)) {
+      components.push({ role: "Base Sheet Adhesive", name: baseAdh });
+    } else if (baseAdh) {
+      components.push({ role: "Base Sheet Adhesive", name: baseAdh, noCalc: true });
+    }
+    if (surfacing && surfacing!=="No surfacing"&&!surfacing.includes("Mineral Surface")&&!surfacing.includes("Flood & Gravel")) {
+      components.push({ role: "Surfacing", name: surfacing });
+    } else if (surfacing) {
+      components.push({ role: "Surfacing", name: surfacing, noCalc: true });
+    }
+  }
+
+  // Resolve products and quantities
+  const rows = components.map(comp => {
+    if (comp.noCalc) {
+      return { ...comp, pnum: "—", display: comp.name, coverage: "", qty: null, unit: "See spec", price: null, total: null, unresolved: true };
+    }
+    const prod = findProduct(comp.name);
+    const qtyResult = prod && !comp.noCalc ? calcQty(prod, area) : null;
+    const price = prod?.seriesPrice || null;
+    const total = (qtyResult && price) ? qtyResult.qty * price : null;
+    return {
+      ...comp,
+      pnum: prod?.number || "—",
+      display: prod?.application || prod?.name || productNames[prod?.number||""] || comp.name,
+      coverage: prod?.coverage || "",
+      qty: qtyResult?.qty || null,
+      unit: qtyResult?.unit || (prod ? "See coverage" : "—"),
+      price,
+      total,
+    };
+  });
+
+  const hasPrice = rows.some(r => r.total != null);
+  const grandTotal = rows.reduce((s,r) => s + (r.total||0), 0);
+
+  let html = `<div class="panel">
+    <div class="result-bar">
+      <div class="r-stat"><div class="rlabel">Measured Area</div><div class="rval">${Number(sqft).toLocaleString()} sq. ft.</div></div>
+      <div class="r-stat"><div class="rlabel">Slope Multiplier</div><div class="rval">${slopeMult(slopeV).toFixed(3)}×</div></div>
+      <div class="r-stat"><div class="rlabel">Waste Factor</div><div class="rval">${wasteV}%</div></div>
+      <div class="r-stat"><div class="rlabel">Adjusted Area</div><div class="rval">${Math.round(area).toLocaleString()} sq. ft.</div></div>
+      <div class="r-stat"><div class="rlabel">Adjusted Squares</div><div class="rval">${adjSq.toFixed(1)} sq.</div></div>
+    </div>`;
+
+  if (logic.warnings?.length) {
+    html += `<div class="warn-box">${logic.warnings.map(w=>`• ${esc(w)}`).join("<br>")}</div>`;
+  }
+
+  html += `<div class="data-wrap" style="margin-top:14px">
+    <table class="data-table">
+      <thead><tr>
+        <th>Role</th><th>Product / Material</th><th>Product #</th>
+        <th>Coverage Rate</th><th>Est. Qty</th><th>Unit</th>
+        ${hasPrice?`<th>2027 Unit Price</th><th>Est. Line Total</th>`:""}
+      </tr></thead>
+      <tbody>`;
+
+  rows.forEach(r => {
+    const qtyCell = r.qty ? `<strong>${r.qty.toLocaleString()}</strong>` : `<span class="na-qty">—</span>`;
+    html += `<tr>
+      <td style="color:var(--muted);font-size:0.78rem;white-space:nowrap">${esc(r.role)}</td>
+      <td class="pname">${esc(r.display||r.name)}</td>
+      <td class="pnum">${esc(r.pnum)}</td>
+      <td style="font-size:0.78rem;color:var(--muted)">${esc(r.coverage||"—")}</td>
+      <td>${qtyCell}</td>
+      <td style="font-size:0.78rem">${esc(r.unit||"—")}</td>
+      ${hasPrice?`<td>${r.price?fmt$(r.price):`<span class="na-qty">—</span>`}</td><td>${r.total?fmt$(r.total):`<span class="na-qty">—</span>`}</td>`:""}
+    </tr>`;
+  });
+
+  if (hasPrice) {
+    html += `<tr class="total-row">
+      <td colspan="7" style="text-align:right">Estimated Material Total</td>
+      <td>${fmt$(grandTotal)}</td>
+    </tr>`;
+  }
+
+  html += `</tbody></table></div>
+    <p class="price-note">Quantities are estimates based on catalog coverage rates and may vary. Confirm coverage rates, waste factors, and package yields against current product TDS and project specification before ordering. Pricing reflects 2027 Series Price Book. Contact your Garland building envelope representative for current pricing and availability.</p>
+  </div>`;
+
+  resultsEl.innerHTML = html;
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("is-active"));
+  document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("is-active"));
+  document.getElementById("tab-"+name)?.classList.add("is-active");
+  event.currentTarget?.classList.add("is-active");
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+
+function init() {
+  // Fill project type dropdowns
+  fillSel("wProjType", PROJECT_TYPES, "New Roof/Reroof");
+  fillSel("tProjType", PROJECT_TYPES, "New Roof/Reroof");
+
+  // Build warranty material dropdown
+  const wCatalog = catalogForType("New Roof/Reroof");
+  fillSel("wMaterial", wCatalog.materials.map(m=>m.name));
+
+  // Build takeoff material and system dropdowns
+  const tCatalog = catalogForType("New Roof/Reroof");
+  fillSel("tMaterial", tCatalog.materials.map(m=>m.name));
+  const tMat = materialFor(tCatalog, tCatalog.materials[0].name);
+  fillSel("tSystem", (tMat?.systems||[]).map(s=>s.product));
+
+  // Initial renders
+  renderCoverage();
+  renderWarranty();
+  renderTakeoffSystem();
+}
+
+init();
+</script>
 </body>
 </html>
