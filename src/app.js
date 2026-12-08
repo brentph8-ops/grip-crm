@@ -5712,6 +5712,75 @@ function systemRollupNotesFromSelections(system, logic, selections) {
 }
 
 function buildCoverageRateData() {
+  const BASE = "https://www.garlandco.com/products/";
+  const MB   = BASE + "membranes-and-capsheets/modified-bitumen/";
+  const KEE  = BASE + "membranes-and-capsheets/kee-thermoplastic/";
+  const BS   = BASE + "base-and-ply-sheets/";
+  const ACC  = BASE + "accessories/";
+  const ADH  = BASE + "adhesives/";
+  const UL   = BASE + "underlayments/";
+  const garlandUrls = {
+    "4701": MB  + "Optimax",
+    "4702": MB  + "Optimax",
+    "4360": MB  + "StressPly-FR-Mineral",
+    "4365": MB  + "StressPly-FR-Mineral",
+    "4376": MB  + "StressPly-Plus-FR-Mineral",
+    "4377": MB  + "StressPly-Plus-FR-Mineral",
+    "4377-G-P-80": MB + "StressPly-Plus-FR-Mineral",
+    "4383": MB  + "StressPly-IV-Plus-UV-Mineral",
+    "4384": MB  + "StressPly-IV-Plus-UV-Mineral",
+    "4385-W": MB + "StressPly-IV-Plus-UV-Mineral",
+    "4341": MB  + "StressPly-IV-Plus-UV-Mineral",
+    "4342": MB  + "StressPly-IV-Plus-UV-Mineral",
+    "4343-W": MB + "StressPly-IV-Plus-UV-Mineral",
+    "4901": MB  + "stressply-legacy-fr-mineral",
+    "4902": MB  + "stressply-legacy-fr-mineral",
+    "4902-S": MB + "stressply-legacy-fr-mineral",
+    "4950": MB  + "StressPly-Max-FR-Mineral",
+    "4951-W": MB + "StressPly-Max-FR-Mineral",
+    "4364": MB  + "VersiPly-80-Mineral",
+    "4369": MB  + "VersiPly-80-Mineral",
+    "4363-40-G": BS + "VersiPly-40",
+    "9500":    KEE + "KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+    "9500-25": KEE + "KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+    "9500-50": KEE + "KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+    "9525":    KEE + "KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+    "9525-50": KEE + "KEE-Stone-FB-60-2-Ply-KEE-Roof-System",
+    "9501-NF": KEE + "KEE-Stone-NF-60-Flashing",
+    "9601-NF": KEE + "KEE-Stone-NF-60-Flashing",
+    "9701-NF": KEE + "KEE-Stone-NF-60-Flashing",
+    "9901-NF": KEE + "KEE-Stone-NF-60-Flashing",
+    "9504-24": KEE + "kee-stone-unreinforced-detail-roll",
+    "9904-24": KEE + "kee-stone-unreinforced-detail-roll",
+    "9504-R":  KEE + "KEE-Stone-Utility-Roll",
+    "9904-R":  KEE + "KEE-Stone-Utility-Roll",
+    "9600":    KEE + "kee-stone-hp",
+    "9600-50": KEE + "kee-stone-hp",
+    "9700":    KEE + "kee-stone-legacy",
+    "9700-50": KEE + "kee-stone-legacy",
+    "4113-P":  BS  + "HPR-Torch-Applied",
+    "4112":    BS  + "HPR-Glasbase",
+    "4116":    BS  + "HPR-Glasbase",
+    "4122":    BS  + "HPR-Glasfelt",
+    "4143-80-P": BS + "FlexBase-80-Base-Sheet-Roofing",
+    "4411-80-PRM": BS + "StressBase-80-Plus",
+    "51-5411": BS  + "Ultra-Shield",
+    "4150":    BS  + "SA-Base-IV",
+    "4879":    ACC + "Grip-Polyester",
+    "4876":    ACC + "Grip-Polyester",
+    "4879-12": ACC + "Grip-Polyester",
+    "4876-12": ACC + "Grip-Polyester",
+    "4876-4":  ACC + "Grip-Polyester",
+    "4876-6":  ACC + "Grip-Polyester",
+    "4840-6":  ACC + "GarMesh",
+    "6340-12": ACC + "UniBond-ST",
+    "6340-RL": ACC + "UniBond-ST",
+    "6340-6":  ACC + "UniBond-ST",
+    "7305-5-S": ADH + "green-lock-plus",
+    "4133": UL  + "R-Mer-Seal",
+    "4135": UL  + "Terra-Seal",
+    "4134": "https://www.garlandco.com/vaportsmart-sa",
+  };
   const productNames = {
     "4701": "OptiMax", "4702": "OptiMax FR Mineral",
     "4360": "StressPly", "4365": "StressPly FR Mineral",
@@ -5785,7 +5854,7 @@ function buildCoverageRateData() {
     } else {
       category = "Other";
     }
-    items.push({ number, name, category, coverage: detail.coverage, size: detail.size || "—", perPallet: detail.perPallet || "—", wetMil: detail.wetMil || "" });
+    items.push({ number, name, category, coverage: detail.coverage, size: detail.size || "—", perPallet: detail.perPallet || "—", wetMil: detail.wetMil || "", url: garlandUrls[number] || "" });
   }
   return items.sort((a, b) => compareText(a.category, b.category) || compareText(a.number, b.number));
 }
@@ -5817,7 +5886,7 @@ function renderCoverageRate() {
     `<tbody><tr class="coverage-cat-header"><td colspan="5">${escapeHtml(cat)}</td></tr>${items.map(item =>
       `<tr>
         <td class="coverage-num">${escapeHtml(item.number)}</td>
-        <td><span class="coverage-name">${escapeHtml(item.name)}</span></td>
+        <td>${item.url ? `<a class="coverage-name coverage-link" href="${item.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.name)}</a>` : `<span class="coverage-name">${escapeHtml(item.name)}</span>`}</td>
         <td><span class="coverage-rate-val">${escapeHtml(item.coverage)}</span>${item.wetMil ? `<br><small class="coverage-wetmil">${escapeHtml(item.wetMil)}</small>` : ""}</td>
         <td>${escapeHtml(item.size)}</td>
         <td class="coverage-pallet">${escapeHtml(item.perPallet)}</td>

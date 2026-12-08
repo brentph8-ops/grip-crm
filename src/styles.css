@@ -9067,6 +9067,8 @@ button#gripSyncStatus:hover { opacity: 0.75; }
 .coverage-cat-header td { background: var(--blue); color: #fff; font-size: 0.70rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 5px 10px; }
 .coverage-num { font-family: ui-monospace, monospace; font-size: 0.80rem; color: var(--blue); font-weight: 700; white-space: nowrap; }
 .coverage-name { font-weight: 600; }
+.coverage-link { font-weight: 600; color: var(--blue); text-decoration: none; }
+.coverage-link:hover { text-decoration: underline; }
 .coverage-rate-val { color: var(--ink); }
 .coverage-wetmil { color: var(--muted); font-size: 0.72rem; }
 .coverage-pallet { text-align: center; font-weight: 700; }
