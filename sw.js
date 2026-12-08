@@ -2,7 +2,7 @@
 // GRIP Service Worker — offline caching + PWA support
 // ─────────────────────────────────────────────────────────────────
 
-const CACHE = 'grip-v173';
+const CACHE = 'grip-v174';
 
 const BASE = '/grip-crm';
 
